@@ -1,0 +1,2947 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#08080a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Smart Dock Minimalista</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* ============================================================
+       SISTEMA DE COLOR AMBIENTAL GLOBAL (5 PANTALLAS)
+       ============================================================ */
+    :root {
+      --bg-base: #08080a;
+      --accent-r: 255;
+      --accent-g: 132;
+      --accent-b: 46;
+      --accent-rgb: var(--accent-r), var(--accent-g), var(--accent-b);
+      --accent-glow: rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.50);
+      --card-tint: rgba(20, 20, 24, 0.44);
+      --card-border: rgba(255, 255, 255, 0.16);
+      --text-primary: #ffffff;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      transition: background-color 0.9s ease, color 0.6s ease;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* ============================================================
+       GLASSMORPHISM ESTILO APPLE / iOS STANDBY
+       ============================================================ */
+    .ios-card {
+      border-radius: 30px;
+      background: var(--card-tint);
+      backdrop-filter: blur(28px) saturate(145%);
+      -webkit-backdrop-filter: blur(28px) saturate(145%);
+      border: 1px solid var(--card-border);
+      box-shadow:
+        0 24px 60px -16px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      transition: background 0.9s ease, border-color 0.9s ease, box-shadow 0.9s ease;
+    }
+
+    .ios-subcard {
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.07);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      transition: all 0.28s ease;
+    }
+
+    .ios-pill {
+      background: rgba(255, 255, 255, 0.11);
+      backdrop-filter: blur(20px) saturate(140%);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      transition: background 0.25s ease, border-color 0.25s ease, transform 0.2s ease, opacity 0.25s ease;
+    }
+    .ios-pill:hover { background: rgba(255, 255, 255, 0.19); }
+
+    #ambient-bg { transition: opacity 0.9s ease; }
+    .ambient-orb { transition: background 0.9s ease, opacity 0.9s ease; will-change: opacity, background; }
+
+    .accent-bg {
+      background-color: rgb(var(--accent-rgb));
+      transition: background-color 0.9s ease, box-shadow 0.9s ease;
+    }
+    .accent-text {
+      color: rgb(var(--accent-rgb));
+      transition: color 0.9s ease;
+    }
+    .accent-glow-box {
+      box-shadow: 0 0 28px var(--accent-glow);
+      transition: box-shadow 0.9s ease;
+    }
+    .album-shadow {
+      box-shadow: 0 22px 50px -12px var(--accent-glow), 0 12px 24px -8px rgba(0, 0, 0, 0.7);
+      transition: box-shadow 0.9s ease;
+    }
+
+    @keyframes laptopPulse {
+      0%, 100% { box-shadow: 0 0 16px var(--accent-glow); }
+      50% { box-shadow: 0 0 30px var(--accent-glow); }
+    }
+    .laptop-active {
+      background: rgba(var(--accent-rgb), 0.24) !important;
+      border-color: rgba(var(--accent-rgb), 0.65) !important;
+      color: #ffffff !important;
+      animation: laptopPulse 3.2s ease-in-out infinite;
+    }
+
+    @keyframes alertRingPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 30px var(--accent-glow); }
+      50% { transform: scale(1.06); box-shadow: 0 0 70px var(--accent-glow); }
+    }
+    .alert-pulse { animation: alertRingPulse 1.4s ease-in-out infinite; }
+
+    /* Cápsula minimalista de escucha de voz (estilo iOS / Dynamic Island) */
+    #voice-capsule {
+      transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1), transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow:
+        0 18px 45px -10px rgba(0, 0, 0, 0.75),
+        0 0 28px -4px var(--accent-glow),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+    #voice-capsule.capsule-hidden {
+      opacity: 0;
+      transform: translate(-50%, 18px) scale(0.94);
+      pointer-events: none;
+    }
+    #voice-capsule.capsule-visible {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+      pointer-events: auto;
+    }
+    .wave-bar {
+      width: 3px;
+      border-radius: 999px;
+      background: rgb(var(--accent-rgb));
+      transition: height 0.08s ease-out, background-color 0.6s ease;
+      will-change: height;
+    }
+
+    .lyrics-mask {
+      mask-image: linear-gradient(to bottom, transparent 0%, black 12%, black 88%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 12%, black 88%, transparent 100%);
+    }
+
+    /* ============================================================
+       MODO REPOSO (SIN MÚSICA -> NEGRO MATE Y GRIS CARBÓN)
+       ============================================================ */
+    body.idle-mode {
+      --bg-base: #08080a;
+      --accent-r: 228;
+      --accent-g: 228;
+      --accent-b: 232;
+      --accent-glow: rgba(255, 255, 255, 0.16);
+      --card-tint: rgba(20, 20, 24, 0.82);
+      --card-border: rgba(255, 255, 255, 0.11);
+    }
+    body.idle-mode #ambient-bg { opacity: 0 !important; }
+
+    /* ============================================================
+       MODO NOCHE + ATENUACIÓN REAL DE BRILLO DEL DOCK
+       ============================================================ */
+    #night-overlay {
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.9s ease;
+      background: radial-gradient(circle at center, rgba(28, 6, 4, 0.42) 0%, rgba(0, 0, 0, 0.72) 100%);
+    }
+    body.night-mode #night-overlay { opacity: 1; }
+    body.night-mode #dock-shell {
+      filter: brightness(0.62) sepia(0.24) hue-rotate(-16deg) saturate(1.1);
+      transition: filter 0.9s ease;
+    }
+    #dock-shell { transition: filter 0.9s ease; }
+
+    #brightness-dimmer {
+      pointer-events: none;
+      background: #000000;
+      opacity: 0;
+      transition: opacity 0.12s linear;
+    }
+
+    /* Sliders finos y gruesos estilo iOS Control Center */
+    input[type="range"].ios-range {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"].ios-range::-webkit-slider-runnable-track {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+    }
+    input[type="range"].ios-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      margin-top: -5.5px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    input[type="range"].ios-thick-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 36px;
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    input[type="range"].ios-thick-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 36px;
+      background: #ffffff;
+      border-radius: 6px;
+      box-shadow: -420px 0 0 414px rgba(255, 255, 255, 0.88);
+    }
+    input[type="range"].ios-thick-range::-moz-range-thumb {
+      width: 14px;
+      height: 36px;
+      background: #ffffff;
+      border: none;
+      border-radius: 6px;
+    }
+
+    .ios-switch {
+      width: 44px;
+      height: 25px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.20);
+      position: relative;
+      transition: background 0.25s ease;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .ios-switch::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ios-switch.on { background: rgb(var(--accent-rgb)); }
+    .ios-switch.on::after { transform: translateX(19px); }
+  </style>
+</head>
+<body class="w-screen h-[100dvh] overflow-hidden relative">
+
+  <!-- Capa de Resplandor Ambiental Dinámico -->
+  <div id="ambient-bg" class="pointer-events-none fixed inset-0 z-0 overflow-hidden opacity-100">
+    <div id="orb-primary" class="ambient-orb absolute -top-[28%] -left-[12%] w-[74vw] h-[74vw] rounded-full blur-[100px] opacity-80"></div>
+    <div id="orb-secondary" class="ambient-orb absolute -bottom-[32%] -right-[10%] w-[72vw] h-[72vw] rounded-full blur-[110px] opacity-75"></div>
+    <div id="orb-center" class="ambient-orb absolute top-[15%] left-[25%] w-[52vw] h-[52vw] rounded-full blur-[120px] opacity-40"></div>
+    <div class="absolute inset-0 bg-gradient-to-br from-black/20 via-transparent to-black/45"></div>
+  </div>
+
+  <!-- Filtro nocturno cálido -->
+  <div id="night-overlay" class="fixed inset-0 z-30"></div>
+
+  <!-- Capa real de atenuación de brillo del Dock -->
+  <div id="brightness-dimmer" class="fixed inset-0 z-[45]"></div>
+
+  <!-- Toast discreto -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[75] pointer-events-none opacity-0 -translate-y-2 transition-all duration-300">
+    <div class="ios-pill px-4 py-2 rounded-full text-xs sm:text-sm font-medium text-white shadow-2xl flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full accent-bg"></span>
+      <span id="toast-msg">Listo</span>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       BARRA FLOTANTE SUPERIOR DERECHA
+       ================================================================= -->
+  <div class="fixed top-3 right-3.5 sm:top-4 sm:right-5 z-40 flex items-center gap-2 opacity-80 hover:opacity-100 focus-within:opacity-100 transition-opacity duration-300">
+    <!-- Mini contador si hay temporizador corriendo en otra pantalla -->
+    <button id="top-timer-pill" type="button" title="Ir al temporizador"
+      class="hidden ios-pill h-9 px-3 rounded-full flex items-center gap-1.5 text-xs font-mono font-semibold text-white active:scale-95">
+      <span class="w-2 h-2 rounded-full accent-bg animate-pulse"></span>
+      <span id="top-timer-text">05:00</span>
+    </button>
+
+    <!-- Ícono de Luna si Modo No Molestar está activo -->
+    <button id="top-dnd-pill" type="button" title="Modo No Molestar activo"
+      class="hidden ios-pill w-9 h-9 rounded-full flex items-center justify-center text-indigo-300 active:scale-95">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+      </svg>
+    </button>
+
+    <!-- Botón Asistente de Google (4 puntos + punto verde si escucha continua activa) -->
+    <button id="btn-assistant" title="Asistente de Voz (Ok Google / Hey Google)" aria-label="Asistente de Google"
+      class="ios-pill h-9 px-3 rounded-full flex items-center gap-2 active:scale-95 relative">
+      <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none">
+        <circle cx="7" cy="9" r="3.4" fill="#4285F4" />
+        <circle cx="14.6" cy="7.4" r="1.8" fill="#EA4335" />
+        <circle cx="14.6" cy="13.2" r="2.2" fill="#FBBC05" />
+        <circle cx="19.2" cy="10.2" r="1.2" fill="#34A853" />
+      </svg>
+      <span id="wakeword-indicator" class="hidden w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" title="Escuchando Ok Google"></span>
+    </button>
+
+    <!-- Pantalla completa -->
+    <button id="btn-fullscreen" title="Pantalla completa" aria-label="Pantalla completa"
+      class="ios-pill w-9 h-9 rounded-full flex items-center justify-center text-white/85 active:scale-95">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+      </svg>
+    </button>
+
+    <!-- Ajustes -->
+    <button id="btn-settings" title="Configuración" aria-label="Configuración"
+      class="ios-pill w-9 h-9 rounded-full flex items-center justify-center text-white/85 active:scale-95">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Flechas discretas en escritorio -->
+  <button id="btn-nav-left" type="button" aria-label="Pantalla anterior"
+    class="hidden lg:flex fixed left-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full ios-pill items-center justify-center text-white/60 hover:text-white opacity-40 hover:opacity-100 transition-all">
+    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+  </button>
+  <button id="btn-nav-right" type="button" aria-label="Pantalla siguiente"
+    class="hidden lg:flex fixed right-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full ios-pill items-center justify-center text-white/60 hover:text-white opacity-40 hover:opacity-100 transition-all">
+    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+  </button>
+
+  <!-- =================================================================
+       CONTENEDOR PRINCIPAL DEL DOCK (5 PANTALLAS HORIZONTALES)
+       ORDEN: 0: Control y Tiempo | 1: Reloj (INICIO) | 2: Spotify | 3: Calendario | 4: Domótica
+       ================================================================= -->
+  <main id="dock-shell" class="relative z-10 w-screen h-[100dvh]">
+    <div id="dock-scroller" class="flex w-screen h-[100dvh] overflow-x-auto overflow-y-hidden snap-x snap-mandatory no-scrollbar cursor-grab active:cursor-grabbing">
+
+      <!-- ===============================================================
+           PANTALLA 0 (IZQUIERDA DEL RELOJ): CONTROL DEL DOCK Y TIEMPO
+           =============================================================== -->
+      <section class="w-screen h-[100dvh] flex-none snap-start snap-always flex items-center justify-center px-3.5 sm:px-7 md:px-10 pt-4 pb-10">
+        <div class="ios-card w-full max-w-[960px] h-[min(86dvh,460px)] grid grid-cols-12 overflow-hidden">
+
+          <!-- Izquierda: CONTROL DEL DOCK -->
+          <div class="col-span-6 p-5 sm:p-7 flex flex-col justify-between border-r border-white/[0.10] overflow-y-auto no-scrollbar">
+            <div class="flex items-center justify-between mb-2 shrink-0">
+              <h2 class="text-xs sm:text-sm font-semibold uppercase tracking-[0.16em] text-white/85">CONTROL DEL DOCK</h2>
+            </div>
+
+            <div class="space-y-3 my-auto">
+              <!-- Brillo real del Dock -->
+              <div>
+                <div class="flex items-center justify-between text-xs mb-1.5">
+                  <span class="flex items-center gap-1.5 text-white/85 font-medium">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
+                    Brillo del Dock
+                  </span>
+                  <span id="dock-bright-val" class="font-mono text-white/70">100%</span>
+                </div>
+                <input id="dock-bright-slider" type="range" min="15" max="100" value="100" class="ios-thick-range" />
+              </div>
+
+              <!-- Volumen -->
+              <div>
+                <div class="flex items-center justify-between text-xs mb-1.5">
+                  <span class="flex items-center gap-1.5 text-white/85 font-medium">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                    Volumen
+                  </span>
+                  <span id="dock-vol-val" class="font-mono text-white/70">75%</span>
+                </div>
+                <input id="dock-vol-slider" type="range" min="0" max="100" value="75" class="ios-thick-range" />
+              </div>
+
+              <!-- Modo No Molestar -->
+              <button id="btn-dock-dnd" type="button"
+                class="w-full p-3 rounded-2xl bg-white/[0.08] border border-white/15 hover:bg-white/[0.14] flex items-center justify-between transition-all active:scale-[0.98]">
+                <div class="flex items-center gap-3">
+                  <span id="dnd-icon-box" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white/80 transition-colors">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                  </span>
+                  <div class="text-left">
+                    <div class="text-xs sm:text-sm font-semibold text-white">No Molestar</div>
+                    <div id="dnd-sub-text" class="text-[11px] text-white/55">Desactivado</div>
+                  </div>
+                </div>
+                <span id="dnd-dot" class="w-2.5 h-2.5 rounded-full bg-white/25"></span>
+              </button>
+
+              <!-- Modo Noche + Pantalla Activa -->
+              <div class="grid grid-cols-2 gap-2.5">
+                <button id="btn-dock-night" type="button"
+                  class="p-2.5 rounded-2xl bg-white/[0.07] border border-white/12 hover:bg-white/[0.14] text-left transition-all active:scale-95">
+                  <div class="text-xs font-semibold text-white">Modo Noche</div>
+                  <div id="dock-night-sub" class="text-[10px] text-white/55 mt-0.5">Automático</div>
+                </button>
+                <button id="btn-dock-wake" type="button"
+                  class="p-2.5 rounded-2xl bg-white/[0.07] border border-white/12 hover:bg-white/[0.14] text-left transition-all active:scale-95">
+                  <div class="text-xs font-semibold text-white">Pantalla Activa</div>
+                  <div id="dock-wake-sub" class="text-[10px] text-white/55 mt-0.5">Tocar para activar</div>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Derecha: TIEMPO (Temporizador / Alarmas) -->
+          <div class="col-span-6 p-5 sm:p-7 flex flex-col overflow-hidden bg-black/[0.12]">
+            <div class="flex items-center justify-between gap-2 pb-3 shrink-0">
+              <h2 class="text-xs sm:text-sm font-semibold uppercase tracking-[0.16em] text-white/85">TIEMPO</h2>
+              <div class="p-1 rounded-full bg-white/10 border border-white/10 flex items-center text-xs">
+                <button id="seg-timer" type="button" class="px-3 py-1 rounded-full font-semibold bg-white text-black transition-all">Temporizador</button>
+                <button id="seg-alarms" type="button" class="px-3 py-1 rounded-full font-medium text-white/70 hover:text-white transition-all">Alarmas</button>
+              </div>
+            </div>
+
+            <!-- SUBVISTA A: TEMPORIZADOR -->
+            <div id="view-timer" class="flex-1 flex flex-col justify-between overflow-hidden">
+              <div class="my-auto text-center">
+                <div id="timer-display" class="font-mono font-semibold tracking-tight tabular-nums text-[clamp(2.4rem,10vh,4.2rem)] text-white leading-none">
+                  05:00
+                </div>
+                <div class="mt-3 w-full h-1.5 bg-white/15 rounded-full overflow-hidden">
+                  <div id="timer-progress-bar" class="h-full accent-bg rounded-full transition-[width] duration-300" style="width: 100%;"></div>
+                </div>
+
+                <div class="mt-3.5 flex flex-wrap justify-center gap-1.5">
+                  <button data-tpreset="60" type="button" class="ios-pill px-2.5 py-1 rounded-full text-[11px] font-medium text-white">1m</button>
+                  <button data-tpreset="300" type="button" class="ios-pill px-2.5 py-1 rounded-full text-[11px] font-medium text-white">5m</button>
+                  <button data-tpreset="900" type="button" class="ios-pill px-2.5 py-1 rounded-full text-[11px] font-medium text-white">15m</button>
+                  <button data-tpreset="1500" type="button" class="ios-pill px-2.5 py-1 rounded-full text-[11px] font-medium text-white">25m</button>
+                  <button data-tpreset="5" type="button" class="px-2.5 py-1 rounded-full text-[11px] font-semibold accent-bg text-black">Test 5s</button>
+                </div>
+
+                <div class="mt-3 flex items-center justify-center gap-1.5 text-xs">
+                  <input id="inp-t-min" type="number" min="0" max="180" value="5" class="w-14 bg-white/10 border border-white/15 rounded-xl px-2 py-1 text-center font-mono text-white focus:outline-none" />
+                  <span class="text-white/50">min</span>
+                  <input id="inp-t-sec" type="number" min="0" max="59" value="0" class="w-14 bg-white/10 border border-white/15 rounded-xl px-2 py-1 text-center font-mono text-white focus:outline-none" />
+                  <span class="text-white/50">seg</span>
+                </div>
+              </div>
+
+              <div class="flex gap-2 pt-2 shrink-0">
+                <button id="btn-timer-toggle" type="button" class="flex-1 py-2.5 rounded-2xl accent-bg text-black font-semibold text-xs sm:text-sm active:scale-95 transition-transform">
+                  Iniciar
+                </button>
+                <button id="btn-timer-reset" type="button" class="px-4 py-2.5 rounded-2xl bg-white/12 hover:bg-white/20 text-white font-medium text-xs sm:text-sm active:scale-95">
+                  Reiniciar
+                </button>
+              </div>
+            </div>
+
+            <!-- SUBVISTA B: ALARMAS -->
+            <div id="view-alarms" class="hidden flex-1 flex flex-col overflow-hidden">
+              <div class="flex items-center justify-between mb-2 shrink-0">
+                <span class="text-[11px] text-white/55">Alarmas locales</span>
+                <button id="btn-add-alarm-toggle" type="button" class="px-2.5 py-1 rounded-full bg-white/12 hover:bg-white/20 text-xs font-medium text-white">+ Nueva</button>
+              </div>
+
+              <form id="form-new-alarm" class="hidden mb-2.5 p-2.5 rounded-2xl bg-white/[0.07] border border-white/12 space-y-2 shrink-0">
+                <div class="flex gap-1.5">
+                  <input id="inp-alarm-time" type="time" value="07:00" class="w-24 bg-black/40 border border-white/15 rounded-xl px-2 py-1 text-xs font-mono text-white" />
+                  <input id="inp-alarm-label" type="text" placeholder="Etiqueta (ej. Gym)" autocomplete="off"
+                    class="flex-1 min-w-0 bg-black/40 border border-white/15 rounded-xl px-2.5 py-1 text-xs text-white placeholder-white/45" />
+                </div>
+                <button type="submit" class="w-full py-1.5 rounded-xl accent-bg text-black font-semibold text-xs">Guardar alarma</button>
+              </form>
+
+              <div id="alarms-list" class="flex-1 overflow-y-auto no-scrollbar space-y-2 pr-0.5" style="overscroll-behavior-y: contain;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           PANTALLA 1 (PANTALLA INICIAL POR DEFECTO): RELOJ, ESTADO Y PENDIENTES
+           =============================================================== -->
+      <section class="w-screen h-[100dvh] flex-none snap-start snap-always flex items-center justify-center px-3.5 sm:px-7 md:px-10 pt-4 pb-10">
+        <div class="ios-card w-full max-w-[960px] h-[min(86dvh,460px)] grid grid-cols-12 overflow-hidden">
+          <!-- Izquierda: Reloj digital + Fecha + Batería + Audio Real/BT + Laptop Honesta -->
+          <div class="col-span-6 p-5 sm:p-8 flex flex-col justify-between border-r border-white/[0.10] min-w-0">
+            <div class="my-auto">
+              <div class="flex items-baseline gap-2">
+                <div id="clock-time" class="font-semibold tracking-[-0.04em] leading-none tabular-nums text-[clamp(3.2rem,17vh,6.6rem)] text-white drop-shadow-sm">
+                  23:04
+                </div>
+                <span id="clock-ampm" class="hidden font-mono text-sm sm:text-lg font-medium text-white/60">PM</span>
+              </div>
+              <div id="clock-date" class="mt-2 sm:mt-3 text-[clamp(0.8rem,2.8vh,1.18rem)] font-normal text-white/80 tracking-tight">
+                Miércoles, 2 de diciembre
+              </div>
+            </div>
+
+            <!-- Barra de estado inferior 100% honesta -->
+            <div class="flex items-end justify-between gap-2 pt-2">
+              <div class="space-y-1.5 min-w-0">
+                <!-- Batería real -->
+                <div class="flex items-center gap-2 text-xs sm:text-sm font-medium text-white/90">
+                  <svg class="w-5 h-5 shrink-0 text-white/85" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="7" width="17" height="10" rx="2.5" />
+                    <line x1="21.5" y1="10.5" x2="21.5" y2="13.5" />
+                    <rect id="battery-bar" x="4.3" y="9.3" width="10.5" height="5.4" rx="1" fill="currentColor" stroke="none" />
+                  </svg>
+                  <span id="battery-bolt" class="hidden accent-text -ml-1">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+                  </span>
+                  <span id="battery-text" class="tabular-nums">--%</span>
+                </div>
+
+                <!-- Salida de Audio / Bluetooth Real -->
+                <div class="flex items-center gap-2 max-w-full">
+                  <button id="btn-audio-detect" type="button" title="Toca para detectar dispositivos Bluetooth / audio"
+                    class="flex items-center gap-1.5 text-xs sm:text-sm text-white/75 hover:text-white transition-colors min-w-0">
+                    <span id="audio-icon-wrap" class="shrink-0 text-white/80">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                      </svg>
+                    </span>
+                    <span id="audio-output-text" class="truncate">Altavoz local</span>
+                  </button>
+                  <button id="btn-bt-unlock" type="button"
+                    class="hidden shrink-0 px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[10px] font-medium text-white/75 transition-colors">
+                    Detectar BT
+                  </button>
+                </div>
+              </div>
+
+              <!-- Ícono de Laptop (APAGADO por defecto hasta que Spotify Connect o Webhook la detecten) -->
+              <button id="btn-laptop-status" type="button" title="Laptop: Desconectada / Sin vincular"
+                class="w-11 h-11 sm:w-12 sm:h-12 rounded-full border border-white/10 bg-white/[0.04] flex items-center justify-center text-white/25 transition-all duration-500 shrink-0 active:scale-95">
+                <svg class="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="12" rx="2" />
+                  <line x1="2" y1="20" x2="22" y2="20" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Derecha: PENDIENTES -->
+          <div class="col-span-6 p-5 sm:p-7 flex flex-col overflow-hidden bg-black/[0.12]">
+            <div class="flex items-center justify-between pb-2.5 shrink-0">
+              <div class="flex items-center gap-2">
+                <h2 class="text-xs sm:text-sm font-semibold uppercase tracking-[0.16em] text-white/85">PENDIENTES</h2>
+                <span class="w-2 h-2 rounded-full accent-bg opacity-85"></span>
+              </div>
+              <button id="btn-add-task-toggle" type="button" title="Nuevo pendiente"
+                class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/85 transition-colors active:scale-95">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+            </div>
+
+            <form id="form-new-task" class="hidden mb-2.5 flex items-center gap-1.5 shrink-0">
+              <input id="input-new-task" type="text" placeholder="Escribe un pendiente..." autocomplete="off"
+                class="flex-1 min-w-0 bg-white/10 border border-white/15 rounded-xl px-3 py-1.5 text-xs sm:text-sm text-white placeholder-white/45 focus:outline-none focus:border-white/40" />
+              <button type="submit" class="px-3 py-1.5 rounded-xl accent-bg text-black font-semibold text-xs shrink-0 hover:opacity-90">OK</button>
+            </form>
+
+            <ul id="tasks-list" class="flex-1 overflow-y-auto no-scrollbar space-y-2 pr-0.5" style="overscroll-behavior-y: contain;"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           PANTALLA 2: SPOTIFY MINIMALISTA + LETRA SIN SUPERPOSICIÓN
+           =============================================================== -->
+      <section class="w-screen h-[100dvh] flex-none snap-start snap-always flex items-center justify-center px-3.5 sm:px-7 md:px-10 pt-4 pb-10">
+        <div class="ios-card w-full max-w-[960px] h-[min(86dvh,460px)] p-5 sm:p-8 flex items-center gap-5 sm:gap-9 relative overflow-hidden">
+
+          <div class="absolute top-4 right-5 sm:top-5 sm:right-6 z-20 flex items-center gap-2">
+            <button id="btn-spotify-hub" type="button" title="Canciones Demo y Dispositivos"
+              class="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/[0.16] flex items-center justify-center text-white/70 hover:text-white transition-all">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+            </button>
+            <svg class="w-5 h-5 text-white/75" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.59 14.42c-.18.3-.56.39-.86.21-2.35-1.44-5.31-1.76-8.8-.96-.34.08-.68-.13-.76-.47-.08-.34.13-.68.47-.76 3.82-.87 7.1-.5 9.74 1.12.3.18.39.56.21.86zm1.22-2.72c-.23.37-.71.49-1.08.26-2.69-1.65-6.79-2.13-9.97-1.17-.42.13-.87-.11-1-.53-.13-.42.11-.87.53-1 3.63-1.1 8.15-.57 11.26 1.35.37.23.49.71.26 1.09zm.1-2.83C14.69 8.95 9.37 8.78 6.29 9.71c-.49.15-1.02-.13-1.17-.62-.15-.49.13-1.02.62-1.17 3.54-1.07 9.42-.86 13.13 1.34.44.26.59.84.33 1.28-.26.44-.84.59-1.29.33z"/>
+            </svg>
+          </div>
+
+          <!-- Izquierda: Portada -->
+          <div class="shrink-0 relative">
+            <div class="w-[min(58dvh,34vw,295px)] aspect-square rounded-[24px] overflow-hidden bg-[#141418] border border-white/15 album-shadow relative">
+              <img id="player-cover" alt="Portada" class="w-full h-full object-cover transition-opacity duration-500" />
+              <div id="player-cover-idle" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-[#121216] text-white/30 gap-2">
+                <svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                <span class="text-[11px] uppercase tracking-[0.2em]">Sin música</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Derecha: Controles O Letra (display:none exclusivo) -->
+          <div class="flex-1 min-w-0 h-full flex flex-col justify-center">
+            <!-- VISTA A: CONTROLES -->
+            <div id="music-controls-view" class="w-full flex flex-col justify-center">
+              <div class="pr-16">
+                <h1 id="player-title" class="text-xl sm:text-3xl font-bold tracking-tight text-white truncate">Blinding Lights</h1>
+                <p id="player-artist" class="text-sm sm:text-base text-white/70 truncate mt-0.5">The Weeknd</p>
+              </div>
+
+              <div class="mt-4 sm:mt-6">
+                <div id="progress-hit" class="py-2 cursor-pointer">
+                  <div class="w-full h-[4px] bg-white/20 rounded-full overflow-hidden">
+                    <div id="progress-fill" class="h-full bg-white rounded-full transition-[width] duration-200" style="width: 30%;"></div>
+                  </div>
+                </div>
+                <div class="flex justify-between text-[11px] font-mono tabular-nums text-white/55">
+                  <span id="time-now">0:42</span>
+                  <span id="time-end">3:20</span>
+                </div>
+              </div>
+
+              <div class="mt-3 sm:mt-5 flex items-center justify-center gap-5 sm:gap-8">
+                <button id="btn-prev" type="button" aria-label="Anterior" class="w-11 h-11 rounded-full flex items-center justify-center text-white hover:bg-white/10 active:scale-95 transition-all">
+                  <svg class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+                </button>
+                <button id="btn-play" type="button" aria-label="Reproducir o pausar" class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white text-black flex items-center justify-center shadow-xl hover:scale-105 active:scale-95 transition-all">
+                  <svg id="svg-play" class="hidden w-6 h-6 sm:w-7 sm:h-7 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                  <svg id="svg-pause" class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+                </button>
+                <button id="btn-next" type="button" aria-label="Siguiente" class="w-11 h-11 rounded-full flex items-center justify-center text-white hover:bg-white/10 active:scale-95 transition-all">
+                  <svg class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+                </button>
+              </div>
+
+              <div class="mt-4 sm:mt-6 relative flex items-center justify-between">
+                <button id="btn-vol-popover" type="button" title="Volumen"
+                  class="w-9 h-9 rounded-full bg-white/[0.08] hover:bg-white/[0.16] flex items-center justify-center text-white/80 transition-all">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                  </svg>
+                </button>
+
+                <button id="btn-open-lyrics" type="button"
+                  class="ios-pill px-5 py-1.5 rounded-full text-xs font-semibold tracking-[0.14em] uppercase text-white active:scale-95">
+                  LETRA
+                </button>
+
+                <button id="btn-devices-quick" type="button" title="Cambiar pista o dispositivo"
+                  class="w-9 h-9 rounded-full bg-white/[0.08] hover:bg-white/[0.16] flex items-center justify-center text-white/80 transition-all">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="2" width="16" height="20" rx="3"/><circle cx="12" cy="14" r="4"/><line x1="12" y1="6" x2="12.01" y2="6"/>
+                  </svg>
+                </button>
+
+                <div id="vol-popover" class="hidden absolute -top-14 left-0 ios-pill rounded-2xl px-3.5 py-2.5 flex items-center gap-3 w-52 shadow-2xl z-30">
+                  <input id="vol-slider" type="range" min="0" max="100" value="75" class="ios-range flex-1" />
+                  <span id="vol-pct" class="font-mono text-[11px] tabular-nums text-white/85 w-8 text-right">75%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- VISTA B: LETRA LIMPIA -->
+            <div id="music-lyrics-view" class="hidden w-full h-full flex flex-col">
+              <div class="flex items-center justify-between gap-2 pr-16 pb-2.5 border-b border-white/[0.10] shrink-0">
+                <div class="min-w-0">
+                  <div id="lyrics-title" class="text-sm sm:text-base font-semibold text-white truncate">Blinding Lights</div>
+                  <div id="lyrics-artist" class="text-[11px] text-white/60 truncate">The Weeknd</div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button id="btn-lyrics-play" type="button" title="Reproducir / Pausar"
+                    class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white active:scale-95">
+                    <svg id="lyrics-svg-play" class="hidden w-3.5 h-3.5 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                    <svg id="lyrics-svg-pause" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+                  </button>
+                  <button id="btn-close-lyrics" type="button"
+                    class="ios-pill px-3.5 py-1.5 rounded-full text-xs font-medium text-white active:scale-95">
+                    ← Controles
+                  </button>
+                </div>
+              </div>
+              <div id="lyrics-container" class="flex-1 overflow-y-auto no-scrollbar lyrics-mask py-6 space-y-4 pr-1" style="overscroll-behavior-y: contain;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           PANTALLA 3: CALENDARIO COMPLETO Y AGENDA
+           =============================================================== -->
+      <section class="w-screen h-[100dvh] flex-none snap-start snap-always flex items-center justify-center px-3.5 sm:px-7 md:px-10 pt-4 pb-10">
+        <div class="ios-card w-full max-w-[960px] h-[min(86dvh,460px)] grid grid-cols-12 overflow-hidden">
+          <div class="col-span-7 p-4 sm:p-7 flex flex-col justify-between border-r border-white/[0.10] overflow-hidden">
+            <div class="flex items-center justify-between mb-2 shrink-0">
+              <div class="flex items-center gap-2.5">
+                <h2 id="cal-title" class="text-base sm:text-xl font-semibold tracking-tight text-white capitalize">Diciembre 2026</h2>
+                <button id="btn-cal-today" type="button" class="hidden text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-white/15 hover:bg-white/25 text-white">Hoy</button>
+              </div>
+              <div class="flex items-center gap-1">
+                <button id="btn-cal-prev" type="button" aria-label="Mes anterior" class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-white/75">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+                </button>
+                <button id="btn-cal-next" type="button" aria-label="Mes siguiente" class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-white/75">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-7 text-center text-[10px] sm:text-xs font-medium uppercase tracking-widest text-white/45 mb-1 shrink-0">
+              <div>L</div><div>M</div><div>M</div><div>J</div><div>V</div><div>S</div><div>D</div>
+            </div>
+
+            <div id="cal-grid" class="grid grid-cols-7 gap-1 flex-1 items-center"></div>
+          </div>
+
+          <div class="col-span-5 p-4 sm:p-7 flex flex-col overflow-hidden bg-black/[0.12]">
+            <div class="flex items-start justify-between pb-2.5 border-b border-white/[0.08] shrink-0">
+              <div class="min-w-0">
+                <div class="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/80">AGENDA</div>
+                <div id="agenda-subtitle" class="text-xs sm:text-sm text-white/55 capitalize truncate mt-0.5">Miércoles, 2 de diciembre</div>
+              </div>
+              <button id="btn-add-event-toggle" type="button" title="Agregar evento rápido"
+                class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/85 shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+            </div>
+
+            <form id="form-new-event" class="hidden mt-2.5 space-y-1.5 shrink-0">
+              <div class="flex gap-1.5">
+                <input id="input-event-time" type="time" value="18:00" class="w-24 bg-white/10 border border-white/15 rounded-xl px-2 py-1 text-xs font-mono text-white focus:outline-none" />
+                <input id="input-event-title" type="text" placeholder="Título del evento..." autocomplete="off"
+                  class="flex-1 min-w-0 bg-white/10 border border-white/15 rounded-xl px-2.5 py-1 text-xs text-white placeholder-white/45 focus:outline-none" />
+              </div>
+              <button type="submit" class="w-full py-1.5 rounded-xl accent-bg text-black font-semibold text-xs">Guardar en agenda</button>
+            </form>
+
+            <div id="agenda-list" class="mt-3 flex-1 overflow-y-auto no-scrollbar space-y-2.5 pr-0.5" style="overscroll-behavior-y: contain;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           PANTALLA 4 (DESPUÉS DEL CALENDARIO): DOMÓTICA HONESTA
+           =============================================================== -->
+      <section class="w-screen h-[100dvh] flex-none snap-start snap-always flex items-center justify-center px-3.5 sm:px-7 md:px-10 pt-4 pb-10">
+        <div class="ios-card w-full max-w-[960px] h-[min(86dvh,460px)] p-5 sm:p-7 flex flex-col overflow-hidden">
+          <!-- Cabecera -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-white/[0.10] shrink-0">
+            <div>
+              <h2 class="text-xs sm:text-sm font-semibold uppercase tracking-[0.18em] text-white/85">DOMÓTICA</h2>
+              <p id="domotica-subtitle" class="text-[11px] text-white/50 mt-0.5">Sin dispositivos vinculados</p>
+            </div>
+            <!-- Escenas (solo visibles cuando hay dispositivos) -->
+            <div id="domotica-scenes" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              <button data-scene="estudio" type="button" class="ios-pill px-3 py-1.5 rounded-full text-xs font-medium text-white active:scale-95">Estudio</button>
+              <button data-scene="chill" type="button" class="ios-pill px-3 py-1.5 rounded-full text-xs font-medium text-white active:scale-95">Chill</button>
+              <button data-scene="off" type="button" class="px-3 py-1.5 rounded-full text-xs font-medium bg-white/10 hover:bg-red-500/30 border border-white/15 text-white/85 active:scale-95">Apagar todo</button>
+              <button id="btn-domo-add-top" type="button" title="Agregar dispositivo" class="w-8 h-8 rounded-full bg-white/12 hover:bg-white/20 flex items-center justify-center text-white">+</button>
+            </div>
+          </div>
+
+          <!-- Estado vacío honesto (por defecto cuando no hay focos conectados) -->
+          <div id="domotica-empty" class="flex-1 flex flex-col items-center justify-center text-center px-4">
+            <div class="w-16 h-16 rounded-3xl bg-white/[0.06] border border-white/12 flex items-center justify-center text-white/45 mb-4">
+              <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>
+              </svg>
+            </div>
+            <h3 class="text-base sm:text-lg font-semibold text-white">Sin dispositivos vinculados</h3>
+            <p class="text-xs sm:text-sm text-white/55 max-w-md mt-1.5">
+              Todavía no tienes focos ni luces conectadas. Vincula tu cuenta de Home Assistant o agrega un dispositivo manualmente cuando tengas uno.
+            </p>
+            <div class="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+              <button id="btn-domo-connect-ha" type="button" class="px-4 py-2.5 rounded-2xl accent-bg text-black font-semibold text-xs sm:text-sm active:scale-95 transition-transform">
+                Conectar Home Assistant
+              </button>
+              <button id="btn-domo-add-manual" type="button" class="ios-pill px-4 py-2.5 rounded-2xl text-white font-medium text-xs sm:text-sm active:scale-95">
+                + Agregar dispositivo
+              </button>
+            </div>
+          </div>
+
+          <!-- Cuadrícula real de dispositivos (oculta si está vacía) -->
+          <div id="domotica-grid" class="hidden mt-4 flex-1 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 overflow-y-auto no-scrollbar items-stretch" style="overscroll-behavior-y: contain;"></div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Indicadores inferiores de página (5 puntos; el #2 = Reloj activo al inicio) -->
+    <nav aria-label="Pantallas" class="fixed bottom-2.5 sm:bottom-3.5 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/35 backdrop-blur-md">
+      <button data-screen="0" aria-label="Control del Dock y Tiempo" class="nav-dot h-1.5 w-1.5 rounded-full bg-white/35 hover:bg-white/70 transition-all duration-300"></button>
+      <button data-screen="1" aria-label="Reloj y pendientes" class="nav-dot h-1.5 w-7 rounded-full bg-white transition-all duration-300"></button>
+      <button data-screen="2" aria-label="Spotify" class="nav-dot h-1.5 w-1.5 rounded-full bg-white/35 hover:bg-white/70 transition-all duration-300"></button>
+      <button data-screen="3" aria-label="Calendario" class="nav-dot h-1.5 w-1.5 rounded-full bg-white/35 hover:bg-white/70 transition-all duration-300"></button>
+      <button data-screen="4" aria-label="Domótica" class="nav-dot h-1.5 w-1.5 rounded-full bg-white/35 hover:bg-white/70 transition-all duration-300"></button>
+    </nav>
+  </main>
+
+  <!-- =================================================================
+       CÁPSULA FLOTANTE MINIMALISTA DE VOZ ("OK GOOGLE / HEY GOOGLE")
+       ================================================================= -->
+  <div id="voice-capsule" class="capsule-hidden fixed bottom-12 left-1/2 z-[60] w-[min(92vw,460px)] rounded-full bg-[#121216]/85 backdrop-blur-2xl border border-white/20 px-4 py-2.5 flex items-center gap-3.5">
+    <!-- 7 barras fluidas reactivas al micrófono -->
+    <div id="voice-waves" class="flex items-center gap-[3px] h-7 shrink-0 px-1">
+      <span class="wave-bar" style="height: 8px;"></span>
+      <span class="wave-bar" style="height: 14px;"></span>
+      <span class="wave-bar" style="height: 20px;"></span>
+      <span class="wave-bar" style="height: 24px;"></span>
+      <span class="wave-bar" style="height: 18px;"></span>
+      <span class="wave-bar" style="height: 12px;"></span>
+      <span class="wave-bar" style="height: 8px;"></span>
+    </div>
+
+    <!-- Transcripción en vivo minimalista -->
+    <div class="flex-1 min-w-0">
+      <div id="voice-capsule-label" class="text-[10px] font-medium uppercase tracking-[0.14em] text-white/50 leading-none">Escuchando</div>
+      <div id="voice-capsule-text" class="text-xs sm:text-sm font-light text-white truncate mt-1">Di un comando...</div>
+    </div>
+
+    <!-- Botón discreto Android Nativo (solo si es Android) + Cerrar -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btn-voice-android" type="button" title="Abrir Google Assistant nativo"
+        class="hidden px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[10px] font-medium text-white/85">
+        Google
+      </button>
+      <button id="btn-voice-dismiss" type="button" aria-label="Cerrar voz"
+        class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/75">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       MODAL AGREGAR DISPOSITIVO MANUAL (DOMÓTICA)
+       ================================================================= -->
+  <div id="modal-add-device" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xl flex items-center justify-center p-4">
+    <div class="ios-card w-full max-w-sm p-6 relative">
+      <button id="btn-close-add-dev" type="button" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/75">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <h3 class="text-base font-semibold text-white mb-4">Agregar dispositivo</h3>
+      <form id="form-add-device" class="space-y-3">
+        <div>
+          <label class="block text-[11px] text-white/55 mb-1">Nombre</label>
+          <input id="inp-dev-name" type="text" required placeholder="Ej. Foco Cuarto" autocomplete="off"
+            class="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-white/55 mb-1">Habitación</label>
+          <input id="inp-dev-room" type="text" placeholder="Ej. Dormitorio" autocomplete="off"
+            class="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-2xl accent-bg text-black font-semibold text-xs">Guardar dispositivo</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       MODAL CONTROL DE FOCO (COLOR Y BRILLO)
+       ================================================================= -->
+  <div id="modal-light" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xl flex items-center justify-center p-4">
+    <div class="ios-card w-full max-w-md p-6 relative">
+      <button id="btn-close-light" type="button" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/75">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+
+      <div class="flex items-center gap-3.5 pr-8">
+        <div id="light-modal-preview" class="w-12 h-12 rounded-2xl flex items-center justify-center border border-white/25 transition-all">
+          <svg class="w-6 h-6 text-white drop-shadow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+        </div>
+        <div>
+          <h3 id="light-modal-name" class="text-base font-semibold text-white">Foco</h3>
+          <p id="light-modal-status" class="text-xs text-white/60">Encendido • 80%</p>
+        </div>
+      </div>
+
+      <div class="mt-5 flex items-center justify-between p-3.5 rounded-2xl bg-white/[0.07] border border-white/12">
+        <span class="text-sm font-medium text-white">Estado del foco</span>
+        <button id="light-modal-switch" type="button" class="ios-switch on" aria-label="Encender o apagar"></button>
+      </div>
+
+      <div class="mt-4">
+        <div class="flex justify-between text-xs mb-1.5">
+          <span class="text-white/75 font-medium">Brillo</span>
+          <span id="light-modal-bright-val" class="font-mono text-white/85">80%</span>
+        </div>
+        <input id="light-modal-bright" type="range" min="1" max="100" value="80" class="ios-thick-range" />
+      </div>
+
+      <div class="mt-4">
+        <div class="flex items-center justify-between text-xs mb-2">
+          <span class="text-white/75 font-medium">Color</span>
+          <label class="flex items-center gap-2 cursor-pointer ios-pill px-2.5 py-1 rounded-full">
+            <span class="text-[11px] text-white/80">Personalizado</span>
+            <input id="light-modal-color" type="color" value="#ffd28a" class="w-5 h-5 rounded-full bg-transparent border-0 cursor-pointer" />
+          </label>
+        </div>
+        <div id="light-color-presets" class="grid grid-cols-4 gap-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       PESTAÑA ESPECIAL A PANTALLA COMPLETA: ALERTA DE TEMPORIZADOR / ALARMA
+       ================================================================= -->
+  <div id="alert-overlay" class="hidden fixed inset-0 z-[70] bg-black/85 backdrop-blur-2xl flex items-center justify-center p-5">
+    <div class="ios-card w-full max-w-lg p-7 sm:p-10 text-center relative overflow-hidden">
+      <div class="mx-auto w-24 h-24 rounded-full accent-bg/20 border border-white/25 flex items-center justify-center alert-pulse mb-5">
+        <svg class="w-11 h-11 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+      </div>
+      <div id="alert-clock-now" class="font-mono text-sm text-white/60 tracking-widest mb-1">23:04</div>
+      <h2 id="alert-title" class="text-2xl sm:text-4xl font-bold text-white tracking-tight">Temporizador finalizado</h2>
+      <p id="alert-subtitle" class="text-xs sm:text-sm text-white/65 mt-2">Toca para posponer o detener la alerta</p>
+
+      <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button id="btn-alert-snooze" type="button"
+          class="py-4 px-5 rounded-2xl ios-pill text-white font-semibold text-base active:scale-95 transition-transform">
+          Posponer 5 min
+        </button>
+        <button id="btn-alert-stop" type="button"
+          class="py-4 px-5 rounded-2xl accent-bg text-black font-bold text-base shadow-xl active:scale-95 transition-transform">
+          Detener
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       MODAL SPOTIFY: CANCIONES DEMO
+       ================================================================= -->
+  <div id="modal-spotify" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xl flex items-center justify-center p-4">
+    <div class="ios-card w-full max-w-md max-h-[84dvh] p-5 sm:p-6 flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between pb-3 border-b border-white/10 shrink-0">
+        <h3 class="text-sm sm:text-base font-semibold text-white">Pistas de prueba y Modo Reposo</h3>
+        <button id="btn-close-spotify" type="button" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/75">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="mt-4 flex-1 overflow-y-auto no-scrollbar space-y-2">
+        <div id="spotify-results-wrap" class="space-y-1.5"></div>
+        <button id="btn-hub-idle" type="button" class="w-full py-2.5 rounded-2xl bg-white/[0.06] border border-white/15 hover:bg-white/[0.12] text-xs font-medium text-white/85">
+          Sin música (Negro mate / Gris)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       MODAL CONFIGURACIÓN (4 PESTAÑAS)
+       ================================================================= -->
+  <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xl flex items-center justify-center p-3 sm:p-5">
+    <div class="ios-card w-full max-w-2xl max-h-[90dvh] p-5 sm:p-6 flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between pb-3 border-b border-white/10 shrink-0">
+        <div>
+          <h3 class="text-sm sm:text-base font-semibold text-white">Configuración del Smart Dock</h3>
+          <p class="text-[11px] text-white/50">Voz "Ok Google" • Spotify PKCE • Google &amp; Laptop • Domótica</p>
+        </div>
+        <button id="btn-close-settings" type="button" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/75">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="flex gap-1.5 mt-3 pb-1 overflow-x-auto no-scrollbar shrink-0">
+        <button data-tab="general" class="set-tab px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-black">General y Voz</button>
+        <button data-tab="spotify" class="set-tab px-3.5 py-1.5 rounded-full text-xs font-medium bg-white/10 text-white/75">Spotify y Demo</button>
+        <button data-tab="google" class="set-tab px-3.5 py-1.5 rounded-full text-xs font-medium bg-white/10 text-white/75">Google y Laptop</button>
+        <button data-tab="domotica" class="set-tab px-3.5 py-1.5 rounded-full text-xs font-medium bg-white/10 text-white/75">Domótica</button>
+      </div>
+
+      <div class="mt-4 flex-1 overflow-y-auto no-scrollbar space-y-3.5 text-xs sm:text-sm pr-0.5">
+
+        <!-- TAB 1: GENERAL Y VOZ -->
+        <div id="panel-general" class="set-panel space-y-3">
+          <div class="p-3.5 rounded-2xl bg-white/[0.06] border border-white/10 flex items-center justify-between gap-3">
+            <div>
+              <div class="font-semibold text-xs">Escucha continua "Ok Google / Hey Google"</div>
+              <div class="text-[11px] text-white/55 mt-0.5">Mantiene el micrófono atento para activar la cápsula de voz sin tocar la pantalla.</div>
+            </div>
+            <button id="sw-wakeword" type="button" class="ios-switch" aria-label="Activar Ok Google"></button>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-white/[0.06] border border-white/10 flex items-center justify-between gap-3">
+            <div>
+              <div class="font-semibold text-xs">Audio y Bluetooth</div>
+              <div id="settings-audio-status" class="text-[11px] text-white/55 mt-0.5">Detectado: Altavoz local</div>
+            </div>
+            <button id="btn-settings-audio-refresh" type="button" class="px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-medium">Detectar BT</button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="p-3 rounded-2xl bg-white/[0.06] border border-white/10">
+              <label class="block text-[11px] text-white/50 mb-1">Inicio Modo Noche</label>
+              <input id="inp-night-start" type="time" value="22:00" class="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-1.5 text-xs font-mono text-white" />
+            </div>
+            <div class="p-3 rounded-2xl bg-white/[0.06] border border-white/10">
+              <label class="block text-[11px] text-white/50 mb-1">Fin Modo Noche</label>
+              <input id="inp-night-end" type="time" value="07:00" class="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-1.5 text-xs font-mono text-white" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="p-3 rounded-2xl bg-white/[0.06] border border-white/10 flex items-center justify-between">
+              <span class="font-medium text-xs">Formato de reloj</span>
+              <select id="sel-clock-fmt" class="bg-black/60 border border-white/20 rounded-xl px-2.5 py-1 text-xs text-white">
+                <option value="24">24 horas</option>
+                <option value="12">12 horas</option>
+              </select>
+            </div>
+            <div class="p-3 rounded-2xl bg-white/[0.06] border border-white/10 flex items-center justify-between">
+              <span class="font-medium text-xs">Pantalla Activa</span>
+              <button id="btn-wakelock-now" type="button" class="px-3 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-medium">Activar</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: SPOTIFY Y DEMO -->
+        <div id="panel-spotify" class="set-panel hidden space-y-3.5">
+          <div class="p-3.5 rounded-2xl bg-white/[0.06] border border-white/10 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold text-xs">Spotify Premium (OAuth PKCE)</span>
+              <span id="spotify-badge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-white/15 text-white/80">Modo Demo</span>
+            </div>
+            <div>
+              <label class="block text-[10px] font-mono uppercase text-white/45 mb-1">Redirect URI</label>
+              <div class="flex gap-2">
+                <input id="inp-redirect-uri" type="text" readonly class="flex-1 bg-black/40 border border-white/15 rounded-xl px-3 py-1.5 text-[11px] font-mono text-white/80" />
+                <button id="btn-copy-uri" type="button" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs">Copiar</button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[10px] font-mono uppercase text-white/45 mb-1">Client ID</label>
+              <input id="inp-spotify-id" type="text" placeholder="Pega tu Client ID aquí..." class="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-1.5 text-xs font-mono text-white focus:outline-none" />
+            </div>
+            <div class="flex gap-2 pt-1">
+              <button id="btn-spotify-login" type="button" class="px-4 py-2 rounded-xl bg-[#1DB954] text-black font-semibold text-xs">Conectar Spotify</button>
+              <button id="btn-spotify-logout" type="button" class="hidden px-4 py-2 rounded-xl bg-white/15 text-white text-xs">Desconectar</button>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="text-[11px] font-mono uppercase tracking-[0.14em] text-white/50">Probar colores ambientales (Demo)</div>
+            <div id="demo-presets-grid" class="grid grid-cols-2 gap-2"></div>
+            <button id="btn-demo-idle" type="button" class="w-full py-2.5 rounded-2xl bg-[#101014] border border-white/15 hover:border-white/35 text-xs font-medium text-white/85">
+              Sin música (Modo Negro Mate / Gris Minimalista)
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB 3: GOOGLE Y LAPTOP -->
+        <div id="panel-google" class="set-panel hidden space-y-3.5">
+          <div class="p-3.5 rounded-2xl bg-white/[0.06] border border-white/10 space-y-2">
+            <div class="font-semibold text-xs">Google Calendar &amp; Google Tasks (Apps Script)</div>
+            <input id="inp-gas-url" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+              class="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none" />
+            <div class="flex items-center gap-2">
+              <button id="btn-sync-gas" type="button" class="px-4 py-2 rounded-xl accent-bg text-black font-semibold text-xs">Guardar y sincronizar</button>
+              <span id="gas-status" class="text-[11px] text-white/55">Sin vincular</span>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-white/[0.06] border border-white/10 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold text-xs">Detección real de Laptop</span>
+              <span id="laptop-settings-badge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-white/10 text-white/60">No vinculada (apagada)</span>
+            </div>
+            <p class="text-[11px] text-white/55">
+              El ícono de laptop permanece apagado hasta que se detecte una computadora real en tu Spotify Connect o mediante un Webhook de estado (JSON <code class="text-white/80">{"online": true}</code>).
+            </p>
+            <input id="inp-laptop-webhook" type="url" placeholder="https://tu-endpoint-laptop/status (opcional)"
+              class="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- TAB 4: DOMÓTICA -->
+        <div id="panel-domotica" class="set-panel hidden space-y-3.5">
+          <div class="p-3.5 rounded-2xl bg-white/[0.06] border border-white/10 space-y-2">
+            <div class="font-semibold text-xs">Home Assistant (Luces reales)</div>
+            <input id="inp-ha-url" type="url" placeholder="http://homeassistant.local:8123"
+              class="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none" />
+            <input id="inp-ha-token" type="password" placeholder="Long-Lived Access Token"
+              class="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none" />
+            <div class="flex items-center gap-2">
+              <button id="btn-ha-sync" type="button" class="px-4 py-2 rounded-xl accent-bg text-black font-semibold text-xs">Conectar y cargar luces</button>
+              <span id="ha-status" class="text-[11px] text-white/55">Sin conectar</span>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-white/[0.06] border border-white/10 flex items-center justify-between gap-3">
+            <div>
+              <div class="font-semibold text-xs">Vista previa de foco de prueba</div>
+              <div class="text-[11px] text-white/50">Actívalo solo si quieres probar el selector de color/brillo sin tener focos reales.</div>
+            </div>
+            <button id="sw-domo-preview" type="button" class="ios-switch" aria-label="Vista previa de foco"></button>
+          </div>
+
+          <button id="btn-domo-clear" type="button" class="w-full py-2 rounded-xl bg-white/10 hover:bg-red-500/25 text-xs text-white/80">
+            Eliminar todos los dispositivos guardados
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =================================================================
+         1. DATOS Y ESTADO GLOBAL
+         ================================================================= */
+      const STORAGE_KEY = 'smart_dock_final_v4';
+      const DAYS_ES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+      const MONTHS_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+      const LIGHT_PRESETS = [
+        { name: 'Cálido', hex: '#ffd28a' },
+        { name: 'Frío', hex: '#dbeafe' },
+        { name: 'Ámbar', hex: '#ff8c2e' },
+        { name: 'Rojo', hex: '#ef4444' },
+        { name: 'Morado', hex: '#a855f7' },
+        { name: 'Azul', hex: '#3b82f6' },
+        { name: 'Cian', hex: '#06b6d4' },
+        { name: 'Verde', hex: '#22c55e' }
+      ];
+
+      const DEMO_TRACKS = [
+        {
+          id: 'demo-blinding',
+          title: 'Blinding Lights',
+          artist: 'The Weeknd',
+          durationMs: 200000,
+          theme: { c1: '#ff6a00', c2: '#b91c1c', rgb: [255, 118, 36], label: 'Ámbar Cálido', shape: 'neon' },
+          lyrics: [
+            { t: 0, text: 'I been tryna call' },
+            { t: 8, text: 'I been on my own for long enough' },
+            { t: 16, text: 'Maybe you can show me how to love, maybe' },
+            { t: 25, text: 'I am going through withdrawals' },
+            { t: 33, text: 'You do not even have to do too much' },
+            { t: 41, text: 'You can turn me on with just a touch, baby' },
+            { t: 50, text: 'I look around and Sin City is cold and empty' },
+            { t: 59, text: 'No one is around to judge me' },
+            { t: 68, text: 'I cannot see clearly when you are gone' },
+            { t: 78, text: 'I said, ooh, I am blinded by the lights' }
+          ]
+        },
+        {
+          id: 'demo-midnight',
+          title: 'Midnight City',
+          artist: 'M83',
+          durationMs: 243000,
+          theme: { c1: '#6366f1', c2: '#3b0764', rgb: [129, 140, 248], label: 'Índigo Eléctrico', shape: 'horizon' },
+          lyrics: [
+            { t: 0, text: 'Waiting in a car' },
+            { t: 9, text: 'Waiting for a ride in the dark' },
+            { t: 18, text: 'The night city grows' },
+            { t: 27, text: 'Look at the horizon glow' },
+            { t: 36, text: 'Waiting in a car' },
+            { t: 45, text: 'Waiting for the right time' }
+          ]
+        },
+        {
+          id: 'demo-levitating',
+          title: 'Levitating',
+          artist: 'Dua Lipa',
+          durationMs: 203000,
+          theme: { c1: '#ec4899', c2: '#881337', rgb: [244, 114, 182], label: 'Magenta Neón', shape: 'orbits' },
+          lyrics: [
+            { t: 0, text: 'If you wanna run away with me' },
+            { t: 8, text: 'I know a galaxy and I can take you for a ride' },
+            { t: 17, text: 'I had a premonition that we fell into a rhythm' },
+            { t: 26, text: 'Where the music do not stop for life' },
+            { t: 35, text: 'Glitter in the sky, glitter in my eyes' }
+          ]
+        },
+        {
+          id: 'demo-golden',
+          title: 'Golden Hour',
+          artist: 'JVKE',
+          durationMs: 209000,
+          theme: { c1: '#10b981', c2: '#064e3b', rgb: [52, 211, 153], label: 'Esmeralda', shape: 'rings' },
+          lyrics: [
+            { t: 0, text: 'It was just two lovers sitting in the car' },
+            { t: 9, text: 'Listening to Blonde, falling for each other' },
+            { t: 18, text: 'Pink and orange skies, feeling super childish' },
+            { t: 28, text: 'It is your golden hour' }
+          ]
+        }
+      ];
+
+      function toDateKey(d) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      const state = {
+        settings: {
+          spotifyClientId: '',
+          gasUrl: '',
+          laptopWebhook: '',
+          haUrl: '',
+          haToken: '',
+          domoPreview: false,
+          wakeWordEnabled: false,
+          nightStart: '22:00',
+          nightEnd: '07:00',
+          nightOverride: 'auto',
+          clockFormat: '24',
+          dockBrightness: 100,
+          dnd: false
+        },
+        mode: 'demo',
+        spotify: {
+          accessToken: null,
+          refreshToken: null,
+          expiresAt: 0,
+          activeDevice: null,
+          laptopOnline: false
+        },
+        audio: {
+          label: 'Altavoz local',
+          isBluetooth: false,
+          labelsLocked: false
+        },
+        laptopWebhookOnline: false,
+        player: {
+          isPlaying: true,
+          demoIdx: 0,
+          track: null,
+          progressMs: 42000,
+          volume: 75,
+          lyricsOpen: false,
+          lyrics: [],
+          lyricsSynced: true,
+          lyricsTrackId: null,
+          lyricsLoading: false
+        },
+        tasks: [
+          { id: 't1', title: 'Estudiar anatomía', completed: false },
+          { id: 't2', title: 'Ir al gimnasio', completed: false }
+        ],
+        calendar: {
+          year: new Date().getFullYear(),
+          month: new Date().getMonth(),
+          selected: toDateKey(new Date()),
+          events: []
+        },
+        // VACÍO por defecto: sin focos falsos
+        devices: [],
+        activeLightId: null,
+        timer: {
+          totalSec: 300,
+          remainingSec: 300,
+          running: false
+        },
+        alarms: [],
+        alert: { active: false },
+        battery: { level: null, charging: false },
+        wakeLock: null,
+        coverCache: {},
+        activeScreen: 1 // Pantalla 1 = Reloj (inicio por defecto)
+      };
+
+      /* =================================================================
+         2. PERSISTENCIA Y UTILIDADES
+         ================================================================= */
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            settings: state.settings,
+            tasks: state.tasks,
+            events: state.calendar.events,
+            devices: state.devices,
+            alarms: state.alarms,
+            volume: state.player.volume,
+            spotify: {
+              accessToken: state.spotify.accessToken,
+              refreshToken: state.spotify.refreshToken,
+              expiresAt: state.spotify.expiresAt
+            }
+          }));
+        } catch {}
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const d = JSON.parse(raw);
+          if (d.settings) state.settings = { ...state.settings, ...d.settings };
+          if (Array.isArray(d.tasks)) state.tasks = d.tasks;
+          if (Array.isArray(d.events)) state.calendar.events = d.events;
+          if (Array.isArray(d.devices)) state.devices = d.devices;
+          if (Array.isArray(d.alarms)) state.alarms = d.alarms;
+          if (typeof d.volume === 'number') state.player.volume = d.volume;
+          if (d.spotify?.accessToken) {
+            state.spotify.accessToken = d.spotify.accessToken;
+            state.spotify.refreshToken = d.spotify.refreshToken;
+            state.spotify.expiresAt = d.spotify.expiresAt || 0;
+            state.mode = 'spotify';
+          }
+        } catch {}
+      }
+
+      function esc(str) {
+        return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function fmtMs(ms) {
+        const s = Math.max(0, Math.floor((ms || 0) / 1000));
+        return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      }
+
+      function fmtSec(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const box = document.getElementById('toast');
+        document.getElementById('toast-msg').textContent = msg;
+        box.classList.remove('opacity-0', '-translate-y-2');
+        box.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          box.classList.remove('opacity-100', 'translate-y-0');
+          box.classList.add('opacity-0', '-translate-y-2');
+        }, 2500);
+      }
+
+      /* =================================================================
+         3. COLOR AMBIENTAL GLOBAL Y PORTADAS
+         ================================================================= */
+      function generateDemoCover(track) {
+        return new Promise((resolve) => {
+          const size = 380;
+          const c = document.createElement('canvas'); c.width = size; c.height = size;
+          const ctx = c.getContext('2d');
+          const { c1, c2, shape } = track.theme;
+
+          const grad = ctx.createLinearGradient(0, 0, size, size);
+          grad.addColorStop(0, c2); grad.addColorStop(0.55, c1); grad.addColorStop(1, '#12080a');
+          ctx.fillStyle = grad; ctx.fillRect(0, 0, size, size);
+
+          const rad = ctx.createRadialGradient(size * 0.35, size * 0.3, 12, size * 0.4, size * 0.4, size * 0.72);
+          rad.addColorStop(0, 'rgba(255,255,255,0.42)'); rad.addColorStop(0.5, c1); rad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = rad; ctx.globalAlpha = 0.75; ctx.fillRect(0, 0, size, size); ctx.globalAlpha = 1;
+
+          ctx.save();
+          if (shape === 'neon') {
+            ctx.beginPath(); ctx.arc(size * 0.5, size * 0.48, size * 0.28, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(12, 6, 8, 0.55)'; ctx.fill();
+            ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255, 220, 180, 0.75)'; ctx.stroke();
+          } else if (shape === 'horizon') {
+            for (let i = 0; i < 6; i++) {
+              ctx.fillStyle = `rgba(255,255,255,${0.08 + i * 0.05})`;
+              ctx.fillRect(size * 0.14, size * (0.42 + i * 0.07), size * 0.72, 2.5);
+            }
+          } else if (shape === 'orbits') {
+            for (let r = 36; r <= 136; r += 25) {
+              ctx.beginPath(); ctx.arc(size * 0.5, size * 0.5, r, 0, Math.PI * 2);
+              ctx.strokeStyle = `rgba(255,255,255,${0.55 - r / 300})`; ctx.lineWidth = 2; ctx.stroke();
+            }
+          } else {
+            ctx.beginPath(); ctx.arc(size * 0.5, size * 0.5, size * 0.3, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 4; ctx.stroke();
+          }
+          ctx.restore();
+          c.toBlob((blob) => resolve(blob ? URL.createObjectURL(blob) : ''), 'image/png');
+        });
+      }
+
+      function extractColorFromUrl(url) {
+        return new Promise((resolve) => {
+          if (!url) return resolve([255, 132, 46]);
+          const img = new Image(); img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            try {
+              const c = document.createElement('canvas'); c.width = 48; c.height = 48;
+              const ctx = c.getContext('2d', { willReadFrequently: true });
+              ctx.drawImage(img, 0, 0, 48, 48);
+              const d = ctx.getImageData(0, 0, 48, 48).data;
+              let r = 0, g = 0, b = 0, wSum = 0;
+              for (let i = 0; i < d.length; i += 16) {
+                const max = Math.max(d[i], d[i + 1], d[i + 2]);
+                const min = Math.min(d[i], d[i + 1], d[i + 2]);
+                const sat = max ? (max - min) / max : 0;
+                const lum = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
+                if (lum < 0.12 || lum > 0.9) continue;
+                const w = sat * sat * 3 + 0.4;
+                r += d[i] * w; g += d[i + 1] * w; b += d[i + 2] * w; wSum += w;
+              }
+              if (wSum > 0) return resolve([Math.round(r / wSum), Math.round(g / wSum), Math.round(b / wSum)]);
+            } catch {}
+            resolve([255, 132, 46]);
+          };
+          img.onerror = () => resolve([255, 132, 46]);
+          img.src = url;
+        });
+      }
+
+      function applyGlobalAmbient(rgb, isPlaying) {
+        const root = document.documentElement;
+        const orb1 = document.getElementById('orb-primary');
+        const orb2 = document.getElementById('orb-secondary');
+        const orb3 = document.getElementById('orb-center');
+        const meta = document.querySelector('meta[name="theme-color"]');
+
+        if (!isPlaying || !rgb) {
+          document.body.classList.add('idle-mode');
+          if (meta) meta.setAttribute('content', '#08080a');
+          return;
+        }
+        document.body.classList.remove('idle-mode');
+        const [r, g, b] = rgb;
+        const darkR = Math.round(10 + r * 0.16);
+        const darkG = Math.round(8 + g * 0.14);
+        const darkB = Math.round(10 + b * 0.14);
+
+        root.style.setProperty('--bg-base', `rgb(${darkR}, ${darkG}, ${darkB})`);
+        root.style.setProperty('--accent-r', String(r));
+        root.style.setProperty('--accent-g', String(g));
+        root.style.setProperty('--accent-b', String(b));
+        root.style.setProperty('--accent-glow', `rgba(${r}, ${g}, ${b}, 0.52)`);
+        root.style.setProperty('--card-tint', `rgba(${Math.round(18 + r * 0.08)}, ${Math.round(16 + g * 0.08)}, ${Math.round(20 + b * 0.08)}, 0.44)`);
+        root.style.setProperty('--card-border', `rgba(255, 255, 255, 0.17)`);
+
+        orb1.style.background = `radial-gradient(circle, rgba(${r},${g},${b},0.85) 0%, rgba(${r},${g},${b},0) 70%)`;
+        orb2.style.background = `radial-gradient(circle, rgba(${Math.min(255, r + 30)},${Math.max(0, g - 25)},${Math.max(0, b - 20)},0.72) 0%, rgba(0,0,0,0) 72%)`;
+        orb3.style.background = `radial-gradient(circle, rgba(${r},${g},${b},0.48) 0%, rgba(0,0,0,0) 70%)`;
+        if (meta) meta.setAttribute('content', `rgb(${darkR}, ${darkG}, ${darkB})`);
+      }
+
+      /* =================================================================
+         4. DETECCIÓN REAL DE AUDIO/BLUETOOTH Y ESTADO HONESTO DE LAPTOP
+         ================================================================= */
+      async function detectAudioOutputs(requestPermission = false) {
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+            state.audio = { label: 'Altavoz local', isBluetooth: false, labelsLocked: false };
+            renderStatusBar();
+            return;
+          }
+          if (requestPermission) {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            stream.getTracks().forEach(t => t.stop());
+          }
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          const outputs = devices.filter(d => d.kind === 'audiooutput');
+          const labeled = outputs.filter(d => d.label && d.label.trim().length > 0);
+
+          if (!labeled.length) {
+            state.audio = { label: 'Altavoz local', isBluetooth: false, labelsLocked: true };
+          } else {
+            const btRegex = /bluetooth|headphone|headset|buds|airpods|earbuds|speaker|jbl|sony|bose|marshall|xiaomi|redmi|audífonos|auriculares|bocina/i;
+            const btDevice = labeled.find(d => btRegex.test(d.label));
+            const chosen = btDevice || labeled.find(d => d.deviceId === 'default') || labeled[0];
+            const cleanName = chosen.label.replace(/^Default\s*-\s*/i, '').replace(/\s*\([0-9a-f:]{4,}\)$/i, '').trim();
+            state.audio = {
+              label: cleanName || 'Altavoz local',
+              isBluetooth: Boolean(btDevice),
+              labelsLocked: false
+            };
+          }
+        } catch {
+          state.audio = { label: 'Altavoz local', isBluetooth: false, labelsLocked: true };
+        }
+        renderStatusBar();
+      }
+
+      async function pollLaptopWebhook() {
+        const url = (state.settings.laptopWebhook || '').trim();
+        if (!url) {
+          state.laptopWebhookOnline = false;
+          renderStatusBar();
+          return;
+        }
+        try {
+          const res = await fetch(url, { cache: 'no-store' });
+          const data = await res.json();
+          state.laptopWebhookOnline = Boolean(data && (data.online === true || data.status === 'online'));
+        } catch {
+          state.laptopWebhookOnline = false;
+        }
+        renderStatusBar();
+      }
+
+      function renderStatusBar() {
+        // Audio output: prioridad Spotify Connect si está conectado, si no detección real del navegador
+        const audioTextEl = document.getElementById('audio-output-text');
+        const audioIconEl = document.getElementById('audio-icon-wrap');
+        const btUnlockBtn = document.getElementById('btn-bt-unlock');
+        const settingsAudioStatus = document.getElementById('settings-audio-status');
+
+        let displayAudio = state.audio.label;
+        let isBT = state.audio.isBluetooth;
+        if (state.mode === 'spotify' && state.spotify.activeDevice) {
+          displayAudio = state.spotify.activeDevice;
+        }
+
+        audioTextEl.textContent = displayAudio;
+        if (settingsAudioStatus) settingsAudioStatus.textContent = `Detectado: ${displayAudio}`;
+        btUnlockBtn.classList.toggle('hidden', !state.audio.labelsLocked || (state.mode === 'spotify' && Boolean(state.spotify.activeDevice)));
+
+        if (isBT) {
+          audioIconEl.innerHTML = `<svg class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg>`;
+        } else {
+          audioIconEl.innerHTML = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>`;
+        }
+
+        // Laptop: 100% HONESTA — solo se enciende si Spotify Connect reporta Computer o Webhook confirma online
+        const laptopOn = Boolean(state.spotify.laptopOnline || state.laptopWebhookOnline);
+        const laptopBtn = document.getElementById('btn-laptop-status');
+        const laptopBadge = document.getElementById('laptop-settings-badge');
+        laptopBtn.classList.toggle('laptop-active', laptopOn);
+        laptopBtn.title = laptopOn
+          ? 'Laptop: Encendida (detectada)'
+          : 'Laptop: No vinculada / Apagada';
+        if (laptopBadge) {
+          laptopBadge.textContent = laptopOn ? 'Conectada (encendida)' : 'No vinculada (apagada)';
+          laptopBadge.className = laptopOn
+            ? 'text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300'
+            : 'text-[11px] font-mono px-2 py-0.5 rounded-full bg-white/10 text-white/60';
+        }
+      }
+
+      /* =================================================================
+         5. RELOJ, BATERÍA Y PENDIENTES (PANTALLA 1)
+         ================================================================= */
+      function updateClock() {
+        const now = new Date();
+        let h = now.getHours();
+        const m = String(now.getMinutes()).padStart(2, '0');
+        const hh24 = `${String(h).padStart(2, '0')}:${m}`;
+        const ampm = document.getElementById('clock-ampm');
+
+        if (state.settings.clockFormat === '12') {
+          ampm.textContent = h >= 12 ? 'PM' : 'AM';
+          ampm.classList.remove('hidden');
+          h = h % 12 || 12;
+        } else {
+          ampm.classList.add('hidden');
+        }
+
+        const display = `${String(h).padStart(2, '0')}:${m}`;
+        document.getElementById('clock-time').textContent = display;
+        document.getElementById('alert-clock-now').textContent = display;
+        document.getElementById('clock-date').textContent = `${DAYS_ES[now.getDay()]}, ${now.getDate()} de ${MONTHS_ES[now.getMonth()]}`;
+
+        const todayKey = toDateKey(now);
+        state.alarms.forEach(a => {
+          if (a.enabled && a.time === hh24 && a.lastFired !== `${todayKey}-${hh24}`) {
+            a.lastFired = `${todayKey}-${hh24}`;
+            saveState();
+            triggerFullAlert(a.label || 'Alarma', `Alarma programada • ${a.time}`);
+          }
+        });
+      }
+
+      async function initBattery() {
+        const render = () => {
+          if (state.battery.level === null) {
+            document.getElementById('battery-text').textContent = '--%';
+            return;
+          }
+          const pct = Math.round(state.battery.level * 100);
+          document.getElementById('battery-text').textContent = `${pct}%`;
+          document.getElementById('battery-bar').setAttribute('width', String(Math.max(1.5, (pct / 100) * 12.4)));
+          document.getElementById('battery-bolt').classList.toggle('hidden', !state.battery.charging);
+        };
+        render();
+        try {
+          if (navigator.getBattery) {
+            const b = await navigator.getBattery();
+            const sync = () => { state.battery.level = b.level; state.battery.charging = b.charging; render(); };
+            sync();
+            b.addEventListener('levelchange', sync);
+            b.addEventListener('chargingchange', sync);
+          }
+        } catch {}
+      }
+
+      function renderTasks() {
+        const ul = document.getElementById('tasks-list');
+        const sorted = [...state.tasks].sort((a, b) => Number(a.completed) - Number(b.completed));
+        if (!sorted.length) {
+          ul.innerHTML = `<li class="py-8 text-center text-xs text-white/40">Sin pendientes</li>`;
+          return;
+        }
+        ul.innerHTML = sorted.map(t => `
+          <li data-tid="${esc(t.id)}" class="group flex items-center gap-3 px-2.5 py-2 rounded-2xl hover:bg-white/[0.07] transition-all cursor-pointer">
+            <span class="w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition-all ${t.completed ? 'accent-bg border-transparent' : 'border-white/40'}">
+              ${t.completed ? `<svg class="w-3 h-3 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
+            </span>
+            <span class="flex-1 text-xs sm:text-sm leading-snug transition-all ${t.completed ? 'line-through text-white/40' : 'text-white/95'}">${esc(t.title)}</span>
+            ${t.completed ? `<button data-del="1" type="button" class="text-white/40 hover:text-white p-1"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>` : ''}
+          </li>
+        `).join('');
+      }
+
+      function addTask(title) {
+        const clean = title.trim();
+        if (!clean) return;
+        state.tasks.unshift({ id: 't-' + Date.now(), title: clean, completed: false });
+        renderTasks();
+        saveState();
+      }
+
+      /* =================================================================
+         6. SPOTIFY + LETRAS SIN SUPERPOSICIÓN (PANTALLA 2)
+         ================================================================= */
+      async function loadDemoTrack(idx, play = true) {
+        const t = DEMO_TRACKS[idx % DEMO_TRACKS.length];
+        state.player.demoIdx = idx % DEMO_TRACKS.length;
+        if (!state.coverCache[t.id]) state.coverCache[t.id] = await generateDemoCover(t);
+        state.player.isPlaying = play;
+        state.player.progressMs = 42000;
+        state.player.track = {
+          id: t.id, title: t.title, artist: t.artist,
+          coverUrl: state.coverCache[t.id], durationMs: t.durationMs, rgb: t.theme.rgb
+        };
+        state.player.lyrics = t.lyrics;
+        state.player.lyricsSynced = true;
+        state.player.lyricsTrackId = t.id;
+        renderPlayer();
+        renderLyrics();
+        applyGlobalAmbient(t.theme.rgb, play);
+      }
+
+      function setIdleMusic() {
+        if (state.mode === 'spotify' && state.spotify.accessToken) spotifyReq('PUT', '/me/player/pause').catch(() => {});
+        state.player.isPlaying = false;
+        state.player.track = null;
+        state.player.progressMs = 0;
+        if (state.player.lyricsOpen) setLyricsView(false);
+        renderPlayer();
+        applyGlobalAmbient(null, false);
+      }
+
+      function setVolume(val) {
+        const v = Math.max(0, Math.min(100, Math.round(val)));
+        state.player.volume = v;
+        document.getElementById('vol-slider').value = String(v);
+        document.getElementById('vol-pct').textContent = `${v}%`;
+        document.getElementById('dock-vol-slider').value = String(v);
+        document.getElementById('dock-vol-val').textContent = `${v}%`;
+        saveState();
+        if (state.mode === 'spotify' && state.spotify.accessToken) {
+          spotifyReq('PUT', `/me/player/volume?volume_percent=${v}`).catch(() => {});
+        }
+      }
+
+      function renderPlayer() {
+        const t = state.player.track;
+        const playing = state.player.isPlaying && Boolean(t);
+        const img = document.getElementById('player-cover');
+        const idle = document.getElementById('player-cover-idle');
+
+        if (t) {
+          if (img.src !== t.coverUrl) img.src = t.coverUrl;
+          img.classList.remove('hidden'); idle.classList.add('hidden');
+          document.getElementById('player-title').textContent = t.title;
+          document.getElementById('player-artist').textContent = t.artist;
+          document.getElementById('lyrics-title').textContent = t.title;
+          document.getElementById('lyrics-artist').textContent = t.artist;
+        } else {
+          img.classList.add('hidden'); idle.classList.remove('hidden');
+          document.getElementById('player-title').textContent = 'Sin música';
+          document.getElementById('player-artist').textContent = 'Modo minimalista';
+        }
+
+        document.getElementById('svg-play').classList.toggle('hidden', playing);
+        document.getElementById('svg-pause').classList.toggle('hidden', !playing);
+        document.getElementById('lyrics-svg-play').classList.toggle('hidden', playing);
+        document.getElementById('lyrics-svg-pause').classList.toggle('hidden', !playing);
+        renderProgress();
+        document.getElementById('vol-slider').value = String(Math.round(state.player.volume));
+        document.getElementById('vol-pct').textContent = `${Math.round(state.player.volume)}%`;
+        document.getElementById('dock-vol-slider').value = String(Math.round(state.player.volume));
+        document.getElementById('dock-vol-val').textContent = `${Math.round(state.player.volume)}%`;
+      }
+
+      function renderProgress() {
+        const dur = state.player.track?.durationMs || 0;
+        const pos = Math.min(state.player.progressMs, dur);
+        document.getElementById('progress-fill').style.width = dur ? `${(pos / dur) * 100}%` : '0%';
+        document.getElementById('time-now').textContent = fmtMs(pos);
+        document.getElementById('time-end').textContent = fmtMs(dur);
+        if (state.player.lyricsOpen && state.player.lyricsSynced) syncActiveLyric();
+      }
+
+      function setLyricsView(open) {
+        state.player.lyricsOpen = open;
+        document.getElementById('vol-popover').classList.add('hidden');
+        const cv = document.getElementById('music-controls-view');
+        const lv = document.getElementById('music-lyrics-view');
+        if (open) {
+          cv.classList.add('hidden');
+          lv.classList.remove('hidden');
+          if (state.player.track && state.player.lyricsTrackId !== state.player.track.id) fetchLyrics(state.player.track);
+          else renderLyrics();
+        } else {
+          lv.classList.add('hidden');
+          cv.classList.remove('hidden');
+        }
+      }
+
+      async function fetchLyrics(track) {
+        const demo = DEMO_TRACKS.find(d => d.id === track.id);
+        if (demo) {
+          state.player.lyrics = demo.lyrics; state.player.lyricsSynced = true; state.player.lyricsTrackId = track.id;
+          renderLyrics(); return;
+        }
+        state.player.lyricsLoading = true; state.player.lyricsTrackId = track.id; renderLyrics();
+        try {
+          const res = await fetch(`https://lrclib.net/api/get?artist_name=${encodeURIComponent(track.artist)}&track_name=${encodeURIComponent(track.title)}`);
+          if (!res.ok) throw new Error();
+          const data = await res.json();
+          if (data.syncedLyrics) {
+            state.player.lyrics = data.syncedLyrics.split('\n').map(line => {
+              const m = line.match(/\[(\d+):(\d+(?:\.\d+)?)\](.*)/);
+              return m && m[3].trim() ? { t: Number(m[1]) * 60 + Number(m[2]), text: m[3].trim() } : null;
+            }).filter(Boolean);
+            state.player.lyricsSynced = true;
+          } else if (data.plainLyrics) {
+            state.player.lyrics = data.plainLyrics.split('\n').filter(Boolean).map(text => ({ t: -1, text }));
+            state.player.lyricsSynced = false;
+          } else { state.player.lyrics = []; }
+        } catch { state.player.lyrics = []; }
+        finally { state.player.lyricsLoading = false; renderLyrics(); }
+      }
+
+      let lastLyricIdx = -1;
+      function renderLyrics() {
+        const wrap = document.getElementById('lyrics-container');
+        lastLyricIdx = -1;
+        if (!state.player.track) { wrap.innerHTML = `<p class="text-sm text-white/45 text-center py-8">Reproduce una canción para ver la letra.</p>`; return; }
+        if (state.player.lyricsLoading) { wrap.innerHTML = `<p class="text-xs font-mono uppercase tracking-widest text-white/60 text-center py-8 animate-pulse">Buscando letra...</p>`; return; }
+        if (!state.player.lyrics.length) { wrap.innerHTML = `<p class="text-sm text-white/45 text-center py-8">Letra no disponible.</p>`; return; }
+        wrap.innerHTML = state.player.lyrics.map((l, i) => `
+          <p data-lidx="${i}" class="l-line text-lg sm:text-2xl font-bold leading-snug tracking-tight text-white transition-all duration-300 ${state.player.lyricsSynced ? 'opacity-30' : 'opacity-90'}">
+            ${esc(l.text)}
+          </p>
+        `).join('');
+        if (state.player.lyricsSynced) syncActiveLyric(true);
+      }
+
+      function syncActiveLyric(force = false) {
+        const sec = (state.player.progressMs || 0) / 1000;
+        let idx = 0;
+        for (let i = 0; i < state.player.lyrics.length; i++) {
+          if (sec >= state.player.lyrics[i].t) idx = i; else break;
+        }
+        if (idx === lastLyricIdx && !force) return;
+        lastLyricIdx = idx;
+        document.querySelectorAll('#lyrics-container .l-line').forEach((el, i) => {
+          el.classList.toggle('opacity-100', i === idx);
+          el.classList.toggle('opacity-30', i !== idx);
+          if (i === idx) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      }
+
+      async function togglePlay() {
+        if (state.mode === 'spotify' && state.spotify.accessToken) {
+          try {
+            await spotifyReq('PUT', state.player.isPlaying ? '/me/player/pause' : '/me/player/play');
+            state.player.isPlaying = !state.player.isPlaying;
+            renderPlayer(); applyGlobalAmbient(state.player.track?.rgb, state.player.isPlaying);
+          } catch { showToast('Abre Spotify en un dispositivo activo'); }
+          return;
+        }
+        if (!state.player.track) return loadDemoTrack(state.player.demoIdx, true);
+        state.player.isPlaying = !state.player.isPlaying;
+        renderPlayer(); applyGlobalAmbient(state.player.track.rgb, state.player.isPlaying);
+      }
+
+      async function stepTrack(dir) {
+        if (state.mode === 'spotify' && state.spotify.accessToken) {
+          try { await spotifyReq('POST', dir > 0 ? '/me/player/next' : '/me/player/previous'); setTimeout(pollSpotify, 500); } catch {}
+          return;
+        }
+        loadDemoTrack((state.player.demoIdx + dir + DEMO_TRACKS.length) % DEMO_TRACKS.length, true);
+      }
+
+      /* =================================================================
+         7. CALENDARIO Y AGENDA (PANTALLA 3)
+         ================================================================= */
+      function renderCalendar() {
+        const { year, month, selected, events } = state.calendar;
+        const todayKey = toDateKey(new Date());
+        document.getElementById('cal-title').textContent = `${MONTHS_ES[month]} ${year}`;
+        const now = new Date();
+        document.getElementById('btn-cal-today').classList.toggle('hidden', year === now.getFullYear() && month === now.getMonth() && selected === todayKey);
+
+        const eventDays = new Set(events.map(e => e.date));
+        const firstDay = new Date(year, month, 1);
+        const daysCount = new Date(year, month + 1, 0).getDate();
+        const offset = (firstDay.getDay() + 6) % 7;
+
+        let html = '';
+        for (let i = 0; i < offset; i++) html += `<div class="h-8 sm:h-9"></div>`;
+        for (let d = 1; d <= daysCount; d++) {
+          const key = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const isToday = key === todayKey;
+          const isSel = key === selected;
+          const hasEv = eventDays.has(key);
+          let cls = 'h-8 sm:h-9 rounded-full flex flex-col items-center justify-center text-xs sm:text-sm font-medium transition-all cursor-pointer ';
+          if (isToday) cls += 'accent-bg text-black font-bold accent-glow-box';
+          else if (isSel) cls += 'bg-white/20 ring-1 ring-white/60 text-white font-semibold';
+          else cls += 'text-white/85 hover:bg-white/10';
+          html += `<button type="button" data-date="${key}" class="${cls}"><span class="leading-none tabular-nums">${d}</span>${hasEv ? `<span class="w-1 h-1 rounded-full mt-0.5 ${isToday ? 'bg-black/70' : 'bg-white/80'}"></span>` : ''}</button>`;
+        }
+        document.getElementById('cal-grid').innerHTML = html;
+        renderAgenda();
+      }
+
+      function renderAgenda() {
+        const [y, m, d] = state.calendar.selected.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        document.getElementById('agenda-subtitle').textContent = `${DAYS_ES[dt.getDay()]}, ${d} de ${MONTHS_ES[m - 1]}`;
+        const items = state.calendar.events.filter(e => e.date === state.calendar.selected).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+        const list = document.getElementById('agenda-list');
+        if (!items.length) { list.innerHTML = `<div class="py-10 text-center text-xs text-white/45">Sin eventos para este día</div>`; return; }
+        list.innerHTML = items.map(ev => `
+          <div class="flex items-stretch gap-3 p-2.5 rounded-2xl bg-white/[0.06] border border-white/[0.08]">
+            <div class="w-1 rounded-full accent-bg shrink-0"></div>
+            <div class="min-w-0">
+              <div class="text-[11px] font-mono text-white/60">${esc(ev.time || 'Todo el día')}</div>
+              <div class="text-xs sm:text-sm font-medium text-white leading-snug">${esc(ev.title)}</div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      /* =================================================================
+         8. DOMÓTICA HONESTA + HOME ASSISTANT (PANTALLA 4)
+         ================================================================= */
+      function getVisibleDevices() {
+        if (state.devices.length > 0) return state.devices;
+        if (state.settings.domoPreview) {
+          return [{ id: 'preview-bulb', name: 'Foco de Prueba', room: 'Vista previa', on: true, brightness: 80, color: '#ffd28a', isPreview: true }];
+        }
+        return [];
+      }
+
+      function hexToRgbArray(hex) {
+        const clean = hex.replace('#', '');
+        const num = parseInt(clean, 16);
+        return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+      }
+
+      async function callHomeAssistantLight(dev) {
+        const url = (state.settings.haUrl || '').replace(/\/$/, '');
+        const token = (state.settings.haToken || '').trim();
+        if (!url || !token || !dev.entityId) return;
+        const service = dev.on ? 'turn_on' : 'turn_off';
+        const body = dev.on
+          ? { entity_id: dev.entityId, brightness_pct: dev.brightness, rgb_color: hexToRgbArray(dev.color) }
+          : { entity_id: dev.entityId };
+        try {
+          await fetch(`${url}/api/services/light/${service}`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+        } catch {}
+      }
+
+      async function loadHomeAssistantLights() {
+        const url = (state.settings.haUrl || '').replace(/\/$/, '');
+        const token = (state.settings.haToken || '').trim();
+        const st = document.getElementById('ha-status');
+        if (!url || !token) { showToast('Ingresa URL y Token de Home Assistant'); return; }
+        st.textContent = 'Conectando...';
+        try {
+          const res = await fetch(`${url}/api/states`, { headers: { Authorization: `Bearer ${token}` } });
+          if (!res.ok) throw new Error();
+          const all = await res.json();
+          const lights = all.filter(e => e.entity_id.startsWith('light.')).map(e => {
+            const rgb = e.attributes?.rgb_color;
+            const hex = Array.isArray(rgb)
+              ? '#' + rgb.map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('')
+              : '#ffd28a';
+            const bright = typeof e.attributes?.brightness === 'number' ? Math.round((e.attributes.brightness / 255) * 100) : 80;
+            return {
+              id: e.entity_id,
+              entityId: e.entity_id,
+              name: e.attributes?.friendly_name || e.entity_id,
+              room: 'Home Assistant',
+              on: e.state === 'on',
+              brightness: bright,
+              color: hex
+            };
+          });
+          state.devices = lights;
+          saveState();
+          renderDomotica();
+          st.textContent = `${lights.length} luces cargadas`;
+          showToast(`Home Assistant: ${lights.length} luces`);
+        } catch {
+          st.textContent = 'Error de conexión / CORS';
+          showToast('No se pudo conectar a Home Assistant');
+        }
+      }
+
+      function renderDomotica() {
+        const list = getVisibleDevices();
+        const emptyEl = document.getElementById('domotica-empty');
+        const gridEl = document.getElementById('domotica-grid');
+        const scenesEl = document.getElementById('domotica-scenes');
+        const subEl = document.getElementById('domotica-subtitle');
+
+        if (!list.length) {
+          emptyEl.classList.remove('hidden');
+          gridEl.classList.add('hidden');
+          scenesEl.classList.add('hidden');
+          subEl.textContent = 'Sin dispositivos vinculados';
+          return;
+        }
+
+        emptyEl.classList.add('hidden');
+        gridEl.classList.remove('hidden');
+        scenesEl.classList.remove('hidden');
+        subEl.textContent = `${list.length} dispositivo${list.length > 1 ? 's' : ''} • Toca para ajustar color y brillo`;
+
+        gridEl.innerHTML = list.map(dev => {
+          const glow = dev.on ? `box-shadow: 0 10px 30px -10px ${dev.color}88; border-color: ${dev.color}66;` : '';
+          const iconBg = dev.on ? `background:${dev.color}; color:#0a0a0c; box-shadow: 0 0 20px ${dev.color}99;` : `background:rgba(255,255,255,0.1); color:rgba(255,255,255,0.5);`;
+          return `
+            <div data-devcard="${esc(dev.id)}" style="${glow}"
+              class="ios-subcard p-4 flex flex-col justify-between cursor-pointer hover:bg-white/[0.11] active:scale-[0.98]">
+              <div class="flex items-start justify-between gap-2">
+                <div class="w-11 h-11 rounded-2xl flex items-center justify-center transition-all" style="${iconBg}">
+                  <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+                </div>
+                <button data-devtoggle="${esc(dev.id)}" type="button" aria-label="Encender o apagar"
+                  class="ios-switch ${dev.on ? 'on' : ''}" style="${dev.on ? `background:${dev.color};` : ''}"></button>
+              </div>
+              <div class="mt-4">
+                <div class="text-sm font-semibold text-white truncate">${esc(dev.name)}</div>
+                <div class="text-[11px] text-white/55 truncate">${esc(dev.room || '')}</div>
+                <div class="text-xs text-white/75 mt-1">${dev.on ? `Encendido • ${dev.brightness}%` : 'Apagado'}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function findEditableDevice(id) {
+        const real = state.devices.find(d => d.id === id);
+        if (real) return real;
+        if (id === 'preview-bulb' && state.settings.domoPreview) {
+          const sample = { id: 'preview-bulb', name: 'Foco de Prueba', room: 'Vista previa', on: true, brightness: 80, color: '#ffd28a' };
+          state.devices.push(sample);
+          return sample;
+        }
+        return null;
+      }
+
+      function openLightModal(devId) {
+        const dev = findEditableDevice(devId);
+        if (!dev) return;
+        state.activeLightId = dev.id;
+        updateLightModalUI();
+        document.getElementById('modal-light').classList.remove('hidden');
+      }
+
+      function updateLightModalUI() {
+        const dev = state.devices.find(d => d.id === state.activeLightId);
+        if (!dev) return;
+        document.getElementById('light-modal-name').textContent = dev.name;
+        document.getElementById('light-modal-status').textContent = dev.on ? `Encendido • ${dev.brightness}%` : 'Apagado';
+        const sw = document.getElementById('light-modal-switch');
+        sw.classList.toggle('on', dev.on);
+        sw.style.background = dev.on ? dev.color : '';
+        const prev = document.getElementById('light-modal-preview');
+        prev.style.background = dev.on ? dev.color : 'rgba(255,255,255,0.1)';
+        prev.style.boxShadow = dev.on ? `0 0 28px ${dev.color}` : 'none';
+        document.getElementById('light-modal-bright').value = String(dev.brightness);
+        document.getElementById('light-modal-bright-val').textContent = `${dev.brightness}%`;
+        document.getElementById('light-modal-color').value = dev.color;
+
+        document.getElementById('light-color-presets').innerHTML = LIGHT_PRESETS.map(p => `
+          <button type="button" data-lcolor="${p.hex}"
+            class="py-2 px-2 rounded-xl bg-white/[0.07] hover:bg-white/[0.15] border ${dev.color.toLowerCase() === p.hex.toLowerCase() ? 'border-white' : 'border-white/10'} flex items-center gap-2 text-[11px] text-white/85">
+            <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background:${p.hex};"></span>
+            <span class="truncate">${p.name}</span>
+          </button>
+        `).join('');
+      }
+
+      function applyScene(scene) {
+        if (!state.devices.length) return;
+        state.devices.forEach(d => {
+          if (scene === 'estudio') { d.on = true; d.color = '#dbeafe'; d.brightness = 95; }
+          else if (scene === 'chill') { d.on = true; d.color = '#ff8c2e'; d.brightness = 45; }
+          else if (scene === 'off') { d.on = false; }
+          callHomeAssistantLight(d);
+        });
+        saveState();
+        renderDomotica();
+        showToast(scene === 'off' ? 'Luces apagadas' : `Escena: ${scene}`);
+      }
+
+      /* =================================================================
+         9. CONTROL DEL DOCK, TEMPORIZADOR, ALARMAS Y ALERTA (PANTALLA 0)
+         ================================================================= */
+      function applyDockControlsUI() {
+        const b = Math.max(15, Math.min(100, Number(state.settings.dockBrightness) || 100));
+        document.getElementById('dock-bright-slider').value = String(b);
+        document.getElementById('dock-bright-val').textContent = `${b}%`;
+        document.getElementById('brightness-dimmer').style.opacity = String((100 - b) / 100);
+
+        const dnd = Boolean(state.settings.dnd);
+        document.getElementById('top-dnd-pill').classList.toggle('hidden', !dnd);
+        document.getElementById('dnd-sub-text').textContent = dnd ? 'Activado' : 'Desactivado';
+        document.getElementById('dnd-icon-box').className = dnd
+          ? 'w-9 h-9 rounded-full bg-indigo-500 text-white flex items-center justify-center transition-colors'
+          : 'w-9 h-9 rounded-full bg-white/10 text-white/80 flex items-center justify-center transition-colors';
+        document.getElementById('dnd-dot').className = dnd ? 'w-2.5 h-2.5 rounded-full bg-indigo-400' : 'w-2.5 h-2.5 rounded-full bg-white/25';
+
+        const isNight = document.body.classList.contains('night-mode');
+        document.getElementById('dock-night-sub').textContent = isNight ? 'Activo' : 'Desactivado';
+        document.getElementById('dock-wake-sub').textContent = state.wakeLock ? 'Activa' : 'Tocar para activar';
+      }
+
+      function renderTimer() {
+        const txt = fmtSec(state.timer.remainingSec);
+        document.getElementById('timer-display').textContent = txt;
+        document.getElementById('top-timer-text').textContent = txt;
+        const pct = state.timer.totalSec > 0 ? (state.timer.remainingSec / state.timer.totalSec) * 100 : 0;
+        document.getElementById('timer-progress-bar').style.width = `${pct}%`;
+        document.getElementById('btn-timer-toggle').textContent = state.timer.running ? 'Pausar' : 'Iniciar';
+        document.getElementById('top-timer-pill').classList.toggle('hidden', !(state.timer.running && state.activeScreen !== 0));
+      }
+
+      function setTimerDuration(sec, autoStart = false) {
+        const s = Math.max(1, Math.floor(sec));
+        state.timer.totalSec = s;
+        state.timer.remainingSec = s;
+        state.timer.running = autoStart;
+        document.getElementById('inp-t-min').value = String(Math.floor(s / 60));
+        document.getElementById('inp-t-sec').value = String(s % 60);
+        renderTimer();
+      }
+
+      function renderAlarms() {
+        const wrap = document.getElementById('alarms-list');
+        if (!state.alarms.length) {
+          wrap.innerHTML = `<div class="py-8 text-center text-xs text-white/45">Sin alarmas configuradas</div>`;
+          return;
+        }
+        wrap.innerHTML = state.alarms.map(a => `
+          <div data-aid="${esc(a.id)}" class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-white/[0.06] border border-white/[0.09]">
+            <div class="min-w-0">
+              <div class="font-mono text-lg font-semibold leading-none ${a.enabled ? 'text-white' : 'text-white/40'}">${esc(a.time)}</div>
+              <div class="text-xs text-white/55 truncate mt-1">${esc(a.label || 'Alarma')}</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button data-atoggle="1" type="button" class="ios-switch ${a.enabled ? 'on' : ''}" aria-label="Activar alarma"></button>
+              <button data-adel="1" type="button" class="w-7 h-7 rounded-full hover:bg-white/10 flex items-center justify-center text-white/45 hover:text-white">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      let alarmAudioCtx = null;
+      let alarmInterval = null;
+      function playChime(soft = false) {
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!alarmAudioCtx) alarmAudioCtx = new Ctx();
+          if (alarmAudioCtx.state === 'suspended') alarmAudioCtx.resume();
+          const vol = soft ? 0.08 : Math.max(0.08, (state.player.volume / 100) * 0.32);
+          const notes = soft ? [587.33, 880] : [523.25, 659.25, 783.99, 1046.5];
+          const now = alarmAudioCtx.currentTime;
+          notes.forEach((freq, i) => {
+            const osc = alarmAudioCtx.createOscillator();
+            const gain = alarmAudioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.12);
+            gain.gain.setValueAtTime(0.001, now + i * 0.12);
+            gain.gain.exponentialRampToValueAtTime(vol, now + i * 0.12 + 0.025);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.30);
+            osc.connect(gain); gain.connect(alarmAudioCtx.destination);
+            osc.start(now + i * 0.12); osc.stop(now + i * 0.12 + 0.33);
+          });
+        } catch {}
+      }
+
+      function triggerFullAlert(title, subtitle) {
+        state.alert.active = true;
+        document.getElementById('alert-title').textContent = title;
+        document.getElementById('alert-subtitle').textContent = subtitle;
+        document.getElementById('alert-overlay').classList.remove('hidden');
+        playChime(false);
+        clearInterval(alarmInterval);
+        alarmInterval = setInterval(() => playChime(false), 1600);
+      }
+
+      function stopFullAlert() {
+        state.alert.active = false;
+        clearInterval(alarmInterval);
+        document.getElementById('alert-overlay').classList.add('hidden');
+      }
+
+      /* =================================================================
+         10. ASISTENTE DE VOZ ("OK GOOGLE / HEY GOOGLE") + CÁPSULA FLUIDA
+         ================================================================= */
+      let speechRec = null;
+      let micStream = null;
+      let micAnalyser = null;
+      let waveRaf = null;
+      let voiceMode = 'idle'; // 'idle' | 'wakeword' | 'command'
+      let commandTimeout = null;
+      let capsuleHideTimer = null;
+
+      async function startWaveVisualizer() {
+        const bars = Array.from(document.querySelectorAll('#voice-waves .wave-bar'));
+        if (!bars.length) return;
+        let dataArr = null;
+        try {
+          if (!micStream && navigator.mediaDevices?.getUserMedia) {
+            micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) {
+              const ctx = new Ctx();
+              const src = ctx.createMediaStreamSource(micStream);
+              micAnalyser = ctx.createAnalyser();
+              micAnalyser.fftSize = 64;
+              src.connect(micAnalyser);
+              dataArr = new Uint8Array(micAnalyser.frequencyBinCount);
+            }
+          } else if (micAnalyser) {
+            dataArr = new Uint8Array(micAnalyser.frequencyBinCount);
+          }
+        } catch {}
+
+        const loop = (t) => {
+          if (voiceMode !== 'command') return;
+          if (micAnalyser && dataArr) {
+            micAnalyser.getByteFrequencyData(dataArr);
+            bars.forEach((bar, i) => {
+              const val = dataArr[i + 2] || 0;
+              const h = Math.max(5, Math.min(26, 5 + (val / 255) * 24));
+              bar.style.height = `${h}px`;
+            });
+          } else {
+            bars.forEach((bar, i) => {
+              const h = 10 + Math.sin(t / 130 + i * 0.9) * 9;
+              bar.style.height = `${Math.max(5, h)}px`;
+            });
+          }
+          waveRaf = requestAnimationFrame(loop);
+        };
+        cancelAnimationFrame(waveRaf);
+        waveRaf = requestAnimationFrame(loop);
+      }
+
+      function showVoiceCapsule(label, text) {
+        clearTimeout(capsuleHideTimer);
+        const cap = document.getElementById('voice-capsule');
+        document.getElementById('voice-capsule-label').textContent = label;
+        document.getElementById('voice-capsule-text').textContent = text;
+        document.getElementById('btn-voice-android').classList.toggle('hidden', !/Android/i.test(navigator.userAgent));
+        cap.classList.remove('capsule-hidden');
+        cap.classList.add('capsule-visible');
+      }
+
+      function hideVoiceCapsule(delay = 0) {
+        clearTimeout(capsuleHideTimer);
+        capsuleHideTimer = setTimeout(() => {
+          const cap = document.getElementById('voice-capsule');
+          cap.classList.remove('capsule-visible');
+          cap.classList.add('capsule-hidden');
+          cancelAnimationFrame(waveRaf);
+        }, delay);
+      }
+
+      function activateCommandListening(prefill = '') {
+        voiceMode = 'command';
+        playChime(true);
+        showVoiceCapsule('Escuchando', prefill || 'Di un comando...');
+        startWaveVisualizer();
+        clearTimeout(commandTimeout);
+        commandTimeout = setTimeout(() => {
+          if (voiceMode === 'command') {
+            voiceMode = state.settings.wakeWordEnabled ? 'wakeword' : 'idle';
+            hideVoiceCapsule(200);
+          }
+        }, 7000);
+      }
+
+      function ensureSpeechEngine() {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) return null;
+        if (speechRec) return speechRec;
+
+        speechRec = new SR();
+        speechRec.lang = 'es-ES';
+        speechRec.continuous = true;
+        speechRec.interimResults = true;
+
+        speechRec.onresult = (event) => {
+          let interim = '';
+          let finalStr = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const txt = event.results[i][0].transcript;
+            if (event.results[i].isFinal) finalStr += txt;
+            else interim += txt;
+          }
+          const combined = (finalStr || interim).trim();
+          const lower = combined.toLowerCase();
+
+          // Detección de palabra clave "ok google / hey google / oye google"
+          const wakeRegex = /(ok|okay|hey|ey|oye)\s+google/i;
+          if (voiceMode === 'wakeword' && wakeRegex.test(lower)) {
+            const afterWake = combined.replace(wakeRegex, '').trim();
+            activateCommandListening(afterWake || 'Te escucho...');
+            if (finalStr && afterWake.length > 2) {
+              executeVoiceCommand(afterWake);
+            }
+            return;
+          }
+
+          if (voiceMode === 'command') {
+            const clean = combined.replace(wakeRegex, '').trim();
+            if (clean) document.getElementById('voice-capsule-text').textContent = clean;
+            if (finalStr && clean.length > 1) {
+              executeVoiceCommand(clean);
+            }
+          }
+        };
+
+        speechRec.onerror = () => {
+          if (voiceMode === 'command') {
+            voiceMode = state.settings.wakeWordEnabled ? 'wakeword' : 'idle';
+            hideVoiceCapsule(600);
+          }
+        };
+
+        speechRec.onend = () => {
+          if (state.settings.wakeWordEnabled || voiceMode === 'command') {
+            setTimeout(() => {
+              try { speechRec.start(); } catch {}
+            }, 350);
+          }
+        };
+
+        return speechRec;
+      }
+
+      function setWakeWordEnabled(enabled) {
+        state.settings.wakeWordEnabled = enabled;
+        saveState();
+        document.getElementById('wakeword-indicator').classList.toggle('hidden', !enabled);
+        const sw = document.getElementById('sw-wakeword');
+        if (sw) sw.classList.toggle('on', enabled);
+
+        if (enabled) {
+          const rec = ensureSpeechEngine();
+          if (!rec) {
+            showToast('Tu navegador no soporta reconocimiento de voz');
+            state.settings.wakeWordEnabled = false;
+            if (sw) sw.classList.remove('on');
+            return;
+          }
+          voiceMode = 'wakeword';
+          try { rec.start(); } catch {}
+          showToast('Escuchando "Ok Google / Hey Google"');
+        } else {
+          voiceMode = 'idle';
+          try { speechRec?.stop(); } catch {}
+          hideVoiceCapsule(0);
+        }
+      }
+
+      function triggerManualVoice() {
+        const rec = ensureSpeechEngine();
+        if (!rec) {
+          if (/Android/i.test(navigator.userAgent)) {
+            window.location.href = 'intent:#Intent;action=android.intent.action.VOICE_COMMAND;end';
+          } else {
+            showToast('Reconocimiento de voz no disponible en este navegador');
+          }
+          return;
+        }
+        activateCommandListening();
+        try { rec.start(); } catch {}
+      }
+
+      function executeVoiceCommand(raw) {
+        const cmd = raw.toLowerCase();
+        clearTimeout(commandTimeout);
+        let reply = '';
+
+        if (cmd.includes('ir a control') || cmd.includes('controles')) {
+          scrollToScreen(0); reply = 'Abriendo Control del Dock';
+        } else if (cmd.includes('ir al reloj') || cmd.includes('inicio')) {
+          scrollToScreen(1); reply = 'Mostrando Reloj';
+        } else if (cmd.includes('spotify') || cmd.includes('ir a música')) {
+          scrollToScreen(2); reply = 'Abriendo Spotify';
+        } else if (cmd.includes('calendario') || cmd.includes('agenda')) {
+          scrollToScreen(3); reply = 'Abriendo Calendario';
+        } else if (cmd.includes('domótica') || cmd.includes('ir a luces')) {
+          scrollToScreen(4); reply = 'Abriendo Domótica';
+        } else if (cmd.includes('temporizador')) {
+          const m = cmd.match(/(\d+)/);
+          const n = m ? Number(m[1]) : 5;
+          const isSec = cmd.includes('segundo');
+          setTimerDuration(isSec ? n : n * 60, true);
+          scrollToScreen(0);
+          reply = `Temporizador de ${n} ${isSec ? 'seg' : 'min'} iniciado`;
+        } else if (cmd.includes('alarma')) {
+          const m = cmd.match(/(\d{1,2})[:\s](\d{2})/);
+          if (m) {
+            const hh = m[1].padStart(2, '0');
+            const mm = m[2];
+            state.alarms.push({ id: 'al-' + Date.now(), time: `${hh}:${mm}`, label: 'Alarma por voz', enabled: true, lastFired: '' });
+            saveState(); renderAlarms(); scrollToScreen(0);
+            reply = `Alarma creada a las ${hh}:${mm}`;
+          } else {
+            reply = 'Di por ejemplo: pon alarma a las 7:30';
+          }
+        } else if (cmd.includes('brillo')) {
+          const m = cmd.match(/(\d+)/);
+          let b = state.settings.dockBrightness;
+          if (m) b = Number(m[1]);
+          else if (cmd.includes('sube') || cmd.includes('máximo')) b = Math.min(100, b + 25);
+          else if (cmd.includes('baja') || cmd.includes('mínimo')) b = Math.max(15, b - 25);
+          state.settings.dockBrightness = Math.max(15, Math.min(100, b));
+          saveState(); applyDockControlsUI();
+          reply = `Brillo al ${state.settings.dockBrightness}%`;
+        } else if (cmd.includes('volumen')) {
+          const m = cmd.match(/(\d+)/);
+          let v = state.player.volume;
+          if (m) v = Number(m[1]);
+          else if (cmd.includes('sube')) v = Math.min(100, v + 20);
+          else if (cmd.includes('baja')) v = Math.max(0, v - 20);
+          setVolume(v);
+          reply = `Volumen al ${state.player.volume}%`;
+        } else if (cmd.includes('no molestar')) {
+          state.settings.dnd = !cmd.includes('desactiv');
+          saveState(); applyDockControlsUI();
+          reply = state.settings.dnd ? 'No Molestar activado' : 'No Molestar desactivado';
+        } else if (cmd.includes('modo noche')) {
+          state.settings.nightOverride = cmd.includes('desactiv') ? 'off' : 'on';
+          saveState(); evaluateNightMode();
+          reply = state.settings.nightOverride === 'on' ? 'Modo Noche activado' : 'Modo Noche desactivado';
+        } else if (cmd.startsWith('agrega pendiente ') || cmd.startsWith('agregar pendiente ') || cmd.startsWith('añade tarea ') || cmd.startsWith('agregar tarea ')) {
+          const task = raw.replace(/^(agrega|agregar|añade|añadir)\s+(pendiente|tarea)\s+/i, '').trim();
+          if (task) { addTask(task); scrollToScreen(1); reply = `Pendiente: ${task}`; }
+        } else if (cmd.includes('pausa')) {
+          if (state.player.isPlaying) togglePlay(); reply = 'Música en pausa';
+        } else if (cmd.includes('reproduce') || cmd.includes('pon música')) {
+          if (!state.player.isPlaying) togglePlay(); scrollToScreen(2); reply = 'Reproduciendo música';
+        } else if (cmd.includes('siguiente')) {
+          stepTrack(1); reply = 'Siguiente canción';
+        } else if (cmd.includes('anterior')) {
+          stepTrack(-1); reply = 'Canción anterior';
+        } else if (cmd.includes('muestra la letra') || cmd.includes('mostrar letra')) {
+          scrollToScreen(2); setLyricsView(true); reply = 'Mostrando letra';
+        } else if (cmd.includes('oculta la letra') || cmd.includes('cerrar letra')) {
+          setLyricsView(false); reply = 'Mostrando controles';
+        } else if (cmd.includes('apaga') && cmd.includes('luces')) {
+          if (state.devices.length) { applyScene('off'); reply = 'Luces apagadas'; }
+          else reply = 'No tienes luces vinculadas';
+        } else if (cmd.includes('enciende') && cmd.includes('luces')) {
+          if (state.devices.length) { applyScene('estudio'); reply = 'Luces encendidas'; }
+          else reply = 'No tienes luces vinculadas';
+        } else {
+          reply = 'Comando no reconocido';
+        }
+
+        document.getElementById('voice-capsule-label').textContent = 'Listo';
+        document.getElementById('voice-capsule-text').textContent = reply;
+        voiceMode = state.settings.wakeWordEnabled ? 'wakeword' : 'idle';
+        hideVoiceCapsule(1600);
+      }
+
+      /* =================================================================
+         11. SPOTIFY PKCE + GOOGLE APPS SCRIPT + MODO NOCHE + WAKE LOCK
+         ================================================================= */
+      const getRedirectUri = () => window.location.origin + window.location.pathname;
+
+      async function startSpotifyLogin() {
+        const cid = document.getElementById('inp-spotify-id').value.trim();
+        if (!cid) return showToast('Ingresa tu Spotify Client ID');
+        state.settings.spotifyClientId = cid; saveState();
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+        const verifier = Array.from(crypto.getRandomValues(new Uint8Array(64)), v => chars[v % chars.length]).join('');
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+        const challenge = btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        localStorage.setItem('sp_verifier', verifier);
+        const q = new URLSearchParams({
+          client_id: cid, response_type: 'code', redirect_uri: getRedirectUri(),
+          code_challenge_method: 'S256', code_challenge: challenge,
+          scope: 'user-read-playback-state user-modify-playback-state user-read-currently-playing'
+        });
+        window.location.href = `https://accounts.spotify.com/authorize?${q.toString()}`;
+      }
+
+      async function handleSpotifyRedirect() {
+        const code = new URLSearchParams(window.location.search).get('code');
+        const verifier = localStorage.getItem('sp_verifier');
+        if (!code || !verifier || !state.settings.spotifyClientId) return;
+        try {
+          const res = await fetch('https://accounts.spotify.com/api/token', {
+            method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+              client_id: state.settings.spotifyClientId, grant_type: 'authorization_code',
+              code, redirect_uri: getRedirectUri(), code_verifier: verifier
+            })
+          });
+          const d = await res.json();
+          if (d.access_token) {
+            state.spotify.accessToken = d.access_token;
+            state.spotify.refreshToken = d.refresh_token || state.spotify.refreshToken;
+            state.spotify.expiresAt = Date.now() + (d.expires_in - 60) * 1000;
+            state.mode = 'spotify'; saveState();
+            window.history.replaceState({}, document.title, getRedirectUri());
+            showToast('Spotify conectado');
+          }
+        } catch {}
+      }
+
+      async function spotifyReq(method, path, body = null) {
+        if (!state.spotify.accessToken) throw new Error('No auth');
+        const opts = { method, headers: { Authorization: `Bearer ${state.spotify.accessToken}` } };
+        if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+        const res = await fetch(`https://api.spotify.com/v1${path}`, opts);
+        if (res.status === 204) return null;
+        if (!res.ok) throw new Error(res.status);
+        return res.json();
+      }
+
+      let lastCover = '';
+      async function pollSpotify() {
+        if (state.mode !== 'spotify' || !state.spotify.accessToken) return;
+        try {
+          // Verificar si hay computadora activa en Spotify Connect
+          const devsData = await spotifyReq('GET', '/me/player/devices').catch(() => null);
+          if (devsData?.devices) {
+            state.spotify.laptopOnline = devsData.devices.some(dev => dev.type === 'Computer');
+          }
+          const d = await spotifyReq('GET', '/me/player');
+          if (!d || !d.item) {
+            state.player.isPlaying = false; state.player.track = null;
+            renderPlayer(); renderStatusBar(); applyGlobalAmbient(null, false); return;
+          }
+          const img = d.item.album?.images?.[0]?.url || '';
+          let rgb = state.player.track?.rgb || [255, 132, 46];
+          if (img && img !== lastCover) { lastCover = img; rgb = await extractColorFromUrl(img); }
+          const changed = state.player.track?.id !== d.item.id;
+          state.player.isPlaying = Boolean(d.is_playing);
+          state.player.progressMs = d.progress_ms || 0;
+          if (typeof d.device?.volume_percent === 'number') state.player.volume = d.device.volume_percent;
+          state.spotify.activeDevice = d.device?.name || null;
+          renderStatusBar();
+          state.player.track = {
+            id: d.item.id, title: d.item.name,
+            artist: (d.item.artists || []).map(a => a.name).join(', '),
+            coverUrl: img, durationMs: d.item.duration_ms || 0, rgb
+          };
+          renderPlayer(); applyGlobalAmbient(rgb, state.player.isPlaying);
+          if (changed && state.player.lyricsOpen) fetchLyrics(state.player.track);
+        } catch {}
+      }
+
+      async function syncAppsScript(silent = true) {
+        const url = (state.settings.gasUrl || '').trim();
+        const st = document.getElementById('gas-status');
+        if (!url) { if (st) st.textContent = 'Sin vincular'; return; }
+        try {
+          const res = await fetch(url);
+          const data = await res.json();
+          if (Array.isArray(data.tasks)) { state.tasks = data.tasks; renderTasks(); }
+          if (Array.isArray(data.events)) { state.calendar.events = data.events; renderCalendar(); }
+          if (st) st.textContent = `Sincronizado ${new Date().toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' })}`;
+          if (!silent) showToast('Google Calendar y Tasks actualizados');
+        } catch { if (st) st.textContent = 'Error de conexión'; }
+      }
+
+      function evaluateNightMode() {
+        const { nightStart, nightEnd, nightOverride } = state.settings;
+        let on = false;
+        if (nightOverride === 'on') on = true;
+        else if (nightOverride === 'off') on = false;
+        else {
+          const now = new Date();
+          const cur = now.getHours() * 60 + now.getMinutes();
+          const toMin = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+          const st = toMin(nightStart), en = toMin(nightEnd);
+          on = st > en ? (cur >= st || cur < en) : (cur >= st && cur < en);
+        }
+        document.body.classList.toggle('night-mode', on);
+        applyDockControlsUI();
+      }
+
+      async function requestWakeLock(feedback = false) {
+        try {
+          if (!('wakeLock' in navigator) || state.wakeLock) return;
+          state.wakeLock = await navigator.wakeLock.request('screen');
+          state.wakeLock.addEventListener('release', () => { state.wakeLock = null; applyDockControlsUI(); });
+          applyDockControlsUI();
+          if (feedback) showToast('Pantalla siempre activa activada');
+        } catch {}
+      }
+
+      /* =================================================================
+         12. NAVEGACIÓN HORIZONTAL (INICIO EN PANTALLA 1 = RELOJ)
+         ================================================================= */
+      function scrollToScreen(idx, instant = false) {
+        const sc = document.getElementById('dock-scroller');
+        const clamped = Math.max(0, Math.min(4, idx));
+        sc.scrollTo({ left: clamped * sc.clientWidth, behavior: instant ? 'auto' : 'smooth' });
+        if (instant) {
+          state.activeScreen = clamped;
+          syncNavDots();
+        }
+      }
+
+      function syncNavDots() {
+        const sc = document.getElementById('dock-scroller');
+        if (!sc.clientWidth) return;
+        const idx = Math.round(sc.scrollLeft / sc.clientWidth);
+        state.activeScreen = idx;
+        document.querySelectorAll('.nav-dot').forEach((d, i) => {
+          d.classList.toggle('w-7', i === idx);
+          d.classList.toggle('bg-white', i === idx);
+          d.classList.toggle('w-1.5', i !== idx);
+          d.classList.toggle('bg-white/35', i !== idx);
+        });
+        renderTimer();
+      }
+
+      function openSettingsTab(tabKey) {
+        populateSettings();
+        document.getElementById('modal-settings').classList.remove('hidden');
+        document.querySelectorAll('.set-tab').forEach(t => {
+          const act = t.dataset.tab === tabKey;
+          t.classList.toggle('bg-white', act); t.classList.toggle('text-black', act);
+          t.classList.toggle('bg-white/10', !act); t.classList.toggle('text-white/75', !act);
+        });
+        document.querySelectorAll('.set-panel').forEach(p => p.classList.toggle('hidden', p.id !== `panel-${tabKey}`));
+      }
+
+      function populateSettings() {
+        document.getElementById('sw-wakeword').classList.toggle('on', Boolean(state.settings.wakeWordEnabled));
+        document.getElementById('inp-night-start').value = state.settings.nightStart;
+        document.getElementById('inp-night-end').value = state.settings.nightEnd;
+        document.getElementById('sel-clock-fmt').value = state.settings.clockFormat;
+        document.getElementById('inp-redirect-uri').value = getRedirectUri();
+        document.getElementById('inp-spotify-id').value = state.settings.spotifyClientId;
+        document.getElementById('inp-gas-url').value = state.settings.gasUrl;
+        document.getElementById('inp-laptop-webhook').value = state.settings.laptopWebhook || '';
+        document.getElementById('inp-ha-url').value = state.settings.haUrl || '';
+        document.getElementById('inp-ha-token').value = state.settings.haToken || '';
+        document.getElementById('sw-domo-preview').classList.toggle('on', Boolean(state.settings.domoPreview));
+
+        const conn = state.mode === 'spotify' && Boolean(state.spotify.accessToken);
+        document.getElementById('spotify-badge').textContent = conn ? 'Conectado' : 'Modo Demo';
+        document.getElementById('btn-spotify-logout').classList.toggle('hidden', !conn);
+
+        document.getElementById('demo-presets-grid').innerHTML = DEMO_TRACKS.map((t, i) => `
+          <button type="button" data-preset="${i}" class="p-3 rounded-2xl bg-white/[0.06] border border-white/10 hover:border-white/30 flex items-center gap-2.5 text-left">
+            <span class="w-4 h-4 rounded-full shrink-0" style="background:${t.theme.c1};"></span>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-white truncate">${esc(t.title)}</div>
+              <div class="text-[10px] text-white/55">${t.theme.label}</div>
+            </div>
+          </button>
+        `).join('');
+      }
+
+      /* =================================================================
+         13. EVENTOS Y ARRANQUE
+         ================================================================= */
+      function bindAll() {
+        const sc = document.getElementById('dock-scroller');
+        sc.addEventListener('scroll', () => requestAnimationFrame(syncNavDots), { passive: true });
+        window.addEventListener('resize', () => scrollToScreen(state.activeScreen, true));
+
+        // Arrastre ratón + flechas teclado
+        let isDown = false, startX = 0, scrollStart = 0;
+        sc.addEventListener('mousedown', (e) => {
+          if (e.target.closest('button, input, select, #progress-hit, #lyrics-container')) return;
+          isDown = true; startX = e.pageX; scrollStart = sc.scrollLeft;
+        });
+        window.addEventListener('mouseup', () => { isDown = false; });
+        sc.addEventListener('mousemove', (e) => { if (isDown) sc.scrollLeft = scrollStart - (e.pageX - startX); });
+
+        window.addEventListener('keydown', (e) => {
+          if (e.target.matches('input, textarea, select')) return;
+          if (e.key === 'ArrowRight') scrollToScreen(state.activeScreen + 1);
+          if (e.key === 'ArrowLeft') scrollToScreen(state.activeScreen - 1);
+        });
+
+        document.getElementById('btn-nav-left').addEventListener('click', () => scrollToScreen(state.activeScreen - 1));
+        document.getElementById('btn-nav-right').addEventListener('click', () => scrollToScreen(state.activeScreen + 1));
+        document.querySelectorAll('.nav-dot').forEach(b => b.addEventListener('click', () => scrollToScreen(Number(b.dataset.screen))));
+
+        window.addEventListener('pointerdown', () => requestWakeLock(false), { once: true });
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') requestWakeLock(false); });
+
+        // Barra superior
+        document.getElementById('top-timer-pill').addEventListener('click', () => scrollToScreen(0));
+        document.getElementById('top-dnd-pill').addEventListener('click', () => scrollToScreen(0));
+        document.getElementById('btn-assistant').addEventListener('click', triggerManualVoice);
+        document.getElementById('btn-fullscreen').addEventListener('click', () => {
+          requestWakeLock(false);
+          if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+          else document.exitFullscreen?.().catch(() => {});
+        });
+        document.getElementById('btn-settings').addEventListener('click', () => openSettingsTab('general'));
+
+        // Cápsula de voz
+        document.getElementById('btn-voice-dismiss').addEventListener('click', () => {
+          voiceMode = state.settings.wakeWordEnabled ? 'wakeword' : 'idle';
+          hideVoiceCapsule(0);
+        });
+        document.getElementById('btn-voice-android').addEventListener('click', () => {
+          window.location.href = 'intent:#Intent;action=android.intent.action.VOICE_COMMAND;end';
+        });
+
+        // Pantalla 0: Control del Dock y Tiempo
+        document.getElementById('dock-bright-slider').addEventListener('input', (e) => {
+          state.settings.dockBrightness = Number(e.target.value); saveState(); applyDockControlsUI();
+        });
+        document.getElementById('dock-vol-slider').addEventListener('input', (e) => setVolume(Number(e.target.value)));
+        document.getElementById('btn-dock-dnd').addEventListener('click', () => {
+          state.settings.dnd = !state.settings.dnd; saveState(); applyDockControlsUI();
+          showToast(state.settings.dnd ? 'No Molestar activado' : 'No Molestar desactivado');
+        });
+        document.getElementById('btn-dock-night').addEventListener('click', () => {
+          const isNight = document.body.classList.contains('night-mode');
+          state.settings.nightOverride = isNight ? 'off' : 'on'; saveState(); evaluateNightMode();
+        });
+        document.getElementById('btn-dock-wake').addEventListener('click', () => requestWakeLock(true));
+
+        document.getElementById('seg-timer').addEventListener('click', () => {
+          document.getElementById('view-timer').classList.remove('hidden');
+          document.getElementById('view-alarms').classList.add('hidden');
+          document.getElementById('seg-timer').className = 'px-3 py-1 rounded-full font-semibold bg-white text-black transition-all';
+          document.getElementById('seg-alarms').className = 'px-3 py-1 rounded-full font-medium text-white/70 hover:text-white transition-all';
+        });
+        document.getElementById('seg-alarms').addEventListener('click', () => {
+          document.getElementById('view-alarms').classList.remove('hidden');
+          document.getElementById('view-timer').classList.add('hidden');
+          document.getElementById('seg-alarms').className = 'px-3 py-1 rounded-full font-semibold bg-white text-black transition-all';
+          document.getElementById('seg-timer').className = 'px-3 py-1 rounded-full font-medium text-white/70 hover:text-white transition-all';
+        });
+
+        document.querySelectorAll('[data-tpreset]').forEach(b => b.addEventListener('click', () => {
+          setTimerDuration(Number(b.dataset.tpreset), b.dataset.tpreset === '5');
+        }));
+        const syncCustomTimer = () => {
+          const m = Math.max(0, Number(document.getElementById('inp-t-min').value) || 0);
+          const s = Math.max(0, Math.min(59, Number(document.getElementById('inp-t-sec').value) || 0));
+          setTimerDuration(Math.max(1, m * 60 + s), false);
+        };
+        document.getElementById('inp-t-min').addEventListener('change', syncCustomTimer);
+        document.getElementById('inp-t-sec').addEventListener('change', syncCustomTimer);
+        document.getElementById('btn-timer-toggle').addEventListener('click', () => {
+          if (state.timer.remainingSec <= 0) state.timer.remainingSec = state.timer.totalSec;
+          state.timer.running = !state.timer.running; renderTimer();
+        });
+        document.getElementById('btn-timer-reset').addEventListener('click', () => {
+          state.timer.running = false; state.timer.remainingSec = state.timer.totalSec; renderTimer();
+        });
+
+        document.getElementById('btn-add-alarm-toggle').addEventListener('click', () => document.getElementById('form-new-alarm').classList.toggle('hidden'));
+        document.getElementById('form-new-alarm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const time = document.getElementById('inp-alarm-time').value;
+          const label = document.getElementById('inp-alarm-label').value.trim() || 'Alarma';
+          if (!time) return;
+          state.alarms.push({ id: 'al-' + Date.now(), time, label, enabled: true, lastFired: '' });
+          document.getElementById('inp-alarm-label').value = ''; e.target.classList.add('hidden');
+          saveState(); renderAlarms(); showToast(`Alarma creada: ${time}`);
+        });
+        document.getElementById('alarms-list').addEventListener('click', (e) => {
+          const row = e.target.closest('[data-aid]'); if (!row) return;
+          const id = row.dataset.aid;
+          if (e.target.closest('[data-adel]')) state.alarms = state.alarms.filter(a => a.id !== id);
+          else if (e.target.closest('[data-atoggle]')) { const a = state.alarms.find(x => x.id === id); if (a) a.enabled = !a.enabled; }
+          saveState(); renderAlarms();
+        });
+
+        document.getElementById('btn-alert-stop').addEventListener('click', () => { stopFullAlert(); showToast('Alerta detenida'); });
+        document.getElementById('btn-alert-snooze').addEventListener('click', () => { stopFullAlert(); setTimerDuration(300, true); showToast('Pospuesto 5 minutos'); });
+
+        // Pantalla 1: Reloj, Audio Real, Laptop Honesta y Pendientes
+        document.getElementById('btn-audio-detect').addEventListener('click', () => detectAudioOutputs(true));
+        document.getElementById('btn-bt-unlock').addEventListener('click', () => detectAudioOutputs(true));
+        document.getElementById('btn-laptop-status').addEventListener('click', () => {
+          const on = Boolean(state.spotify.laptopOnline || state.laptopWebhookOnline);
+          showToast(on ? 'Laptop detectada y encendida' : 'Laptop no vinculada (apagada)');
+        });
+        document.getElementById('btn-add-task-toggle').addEventListener('click', () => {
+          const f = document.getElementById('form-new-task'); f.classList.toggle('hidden');
+          if (!f.classList.contains('hidden')) document.getElementById('input-new-task').focus();
+        });
+        document.getElementById('form-new-task').addEventListener('submit', (e) => {
+          e.preventDefault(); const inp = document.getElementById('input-new-task');
+          addTask(inp.value); inp.value = ''; e.target.classList.add('hidden');
+        });
+        document.getElementById('tasks-list').addEventListener('click', (e) => {
+          const li = e.target.closest('li[data-tid]'); if (!li) return;
+          const id = li.dataset.tid;
+          if (e.target.closest('[data-del]')) state.tasks = state.tasks.filter(t => t.id !== id);
+          else { const t = state.tasks.find(x => x.id === id); if (t) t.completed = !t.completed; }
+          renderTasks(); saveState();
+        });
+
+        // Pantalla 2: Spotify
+        document.getElementById('btn-play').addEventListener('click', togglePlay);
+        document.getElementById('btn-lyrics-play').addEventListener('click', togglePlay);
+        document.getElementById('btn-prev').addEventListener('click', () => stepTrack(-1));
+        document.getElementById('btn-next').addEventListener('click', () => stepTrack(1));
+        document.getElementById('progress-hit').addEventListener('click', (e) => {
+          if (!state.player.track) return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          state.player.progressMs = Math.round(state.player.track.durationMs * Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)));
+          renderProgress();
+        });
+        document.getElementById('btn-vol-popover').addEventListener('click', (e) => { e.stopPropagation(); document.getElementById('vol-popover').classList.toggle('hidden'); });
+        document.getElementById('vol-slider').addEventListener('input', (e) => setVolume(Number(e.target.value)));
+        document.addEventListener('click', (e) => { if (!e.target.closest('#vol-popover') && !e.target.closest('#btn-vol-popover')) document.getElementById('vol-popover').classList.add('hidden'); });
+        document.getElementById('btn-open-lyrics').addEventListener('click', () => setLyricsView(true));
+        document.getElementById('btn-close-lyrics').addEventListener('click', () => setLyricsView(false));
+
+        const openSpotifyModal = () => {
+          document.getElementById('modal-spotify').classList.remove('hidden');
+          document.getElementById('spotify-results-wrap').innerHTML = DEMO_TRACKS.map((t, i) => `
+            <button data-dtrack="${i}" class="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.12] text-left">
+              <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background:${t.theme.c1};"></span>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs sm:text-sm font-medium text-white truncate">${esc(t.title)}</div>
+                <div class="text-[11px] text-white/55 truncate">${esc(t.artist)}</div>
+              </div>
+              <span class="text-[10px] font-mono text-white/45">${t.theme.label}</span>
+            </button>
+          `).join('');
+        };
+        document.getElementById('btn-spotify-hub').addEventListener('click', openSpotifyModal);
+        document.getElementById('btn-devices-quick').addEventListener('click', openSpotifyModal);
+        document.getElementById('btn-close-spotify').addEventListener('click', () => document.getElementById('modal-spotify').classList.add('hidden'));
+        document.getElementById('spotify-results-wrap').addEventListener('click', (e) => {
+          const b = e.target.closest('[data-dtrack]');
+          if (b) { loadDemoTrack(Number(b.dataset.dtrack), true); document.getElementById('modal-spotify').classList.add('hidden'); }
+        });
+        document.getElementById('btn-hub-idle').addEventListener('click', () => { setIdleMusic(); document.getElementById('modal-spotify').classList.add('hidden'); });
+
+        // Pantalla 3: Calendario
+        document.getElementById('btn-cal-prev').addEventListener('click', () => { if (--state.calendar.month < 0) { state.calendar.month = 11; state.calendar.year--; } renderCalendar(); });
+        document.getElementById('btn-cal-next').addEventListener('click', () => { if (++state.calendar.month > 11) { state.calendar.month = 0; state.calendar.year++; } renderCalendar(); });
+        document.getElementById('btn-cal-today').addEventListener('click', () => { const n = new Date(); state.calendar.year = n.getFullYear(); state.calendar.month = n.getMonth(); state.calendar.selected = toDateKey(n); renderCalendar(); });
+        document.getElementById('cal-grid').addEventListener('click', (e) => { const b = e.target.closest('[data-date]'); if (b) { state.calendar.selected = b.dataset.date; renderCalendar(); } });
+        document.getElementById('btn-add-event-toggle').addEventListener('click', () => document.getElementById('form-new-event').classList.toggle('hidden'));
+        document.getElementById('form-new-event').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const title = document.getElementById('input-event-title').value.trim();
+          const time = document.getElementById('input-event-time').value;
+          if (!title) return;
+          state.calendar.events.push({ id: 'ev-' + Date.now(), date: state.calendar.selected, time, title });
+          document.getElementById('input-event-title').value = ''; e.target.classList.add('hidden');
+          saveState(); renderCalendar();
+        });
+
+        // Pantalla 4: Domótica
+        document.getElementById('btn-domo-connect-ha').addEventListener('click', () => openSettingsTab('domotica'));
+        document.getElementById('btn-domo-add-manual').addEventListener('click', () => document.getElementById('modal-add-device').classList.remove('hidden'));
+        document.getElementById('btn-domo-add-top').addEventListener('click', () => document.getElementById('modal-add-device').classList.remove('hidden'));
+        document.getElementById('btn-close-add-dev').addEventListener('click', () => document.getElementById('modal-add-device').classList.add('hidden'));
+        document.getElementById('form-add-device').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('inp-dev-name').value.trim();
+          const room = document.getElementById('inp-dev-room').value.trim() || 'Mi habitación';
+          if (!name) return;
+          state.devices.push({ id: 'dev-' + Date.now(), name, room, on: true, brightness: 80, color: '#ffd28a' });
+          document.getElementById('inp-dev-name').value = '';
+          document.getElementById('inp-dev-room').value = '';
+          document.getElementById('modal-add-device').classList.add('hidden');
+          saveState(); renderDomotica(); showToast(`Agregado: ${name}`);
+        });
+
+        document.querySelectorAll('[data-scene]').forEach(b => b.addEventListener('click', () => applyScene(b.dataset.scene)));
+        document.getElementById('domotica-grid').addEventListener('click', (e) => {
+          const tog = e.target.closest('[data-devtoggle]');
+          if (tog) {
+            e.stopPropagation();
+            const dev = findEditableDevice(tog.dataset.devtoggle);
+            if (dev) { dev.on = !dev.on; saveState(); renderDomotica(); callHomeAssistantLight(dev); }
+            return;
+          }
+          const card = e.target.closest('[data-devcard]');
+          if (card) openLightModal(card.dataset.devcard);
+        });
+
+        // Modal Foco
+        document.getElementById('btn-close-light').addEventListener('click', () => document.getElementById('modal-light').classList.add('hidden'));
+        document.getElementById('light-modal-switch').addEventListener('click', () => {
+          const dev = state.devices.find(d => d.id === state.activeLightId); if (!dev) return;
+          dev.on = !dev.on; saveState(); updateLightModalUI(); renderDomotica(); callHomeAssistantLight(dev);
+        });
+        document.getElementById('light-modal-bright').addEventListener('input', (e) => {
+          const dev = state.devices.find(d => d.id === state.activeLightId); if (!dev) return;
+          dev.brightness = Number(e.target.value); dev.on = true; saveState(); updateLightModalUI(); renderDomotica();
+        });
+        document.getElementById('light-modal-bright').addEventListener('change', () => {
+          const dev = state.devices.find(d => d.id === state.activeLightId); if (dev) callHomeAssistantLight(dev);
+        });
+        document.getElementById('light-modal-color').addEventListener('input', (e) => {
+          const dev = state.devices.find(d => d.id === state.activeLightId); if (!dev) return;
+          dev.color = e.target.value; dev.on = true; saveState(); updateLightModalUI(); renderDomotica();
+        });
+        document.getElementById('light-color-presets').addEventListener('click', (e) => {
+          const b = e.target.closest('[data-lcolor]'); if (!b) return;
+          const dev = state.devices.find(d => d.id === state.activeLightId); if (!dev) return;
+          dev.color = b.dataset.lcolor; dev.on = true; saveState(); updateLightModalUI(); renderDomotica(); callHomeAssistantLight(dev);
+        });
+
+        // Modal Ajustes
+        document.getElementById('btn-close-settings').addEventListener('click', () => document.getElementById('modal-settings').classList.add('hidden'));
+        document.querySelectorAll('.set-tab').forEach(tab => tab.addEventListener('click', () => openSettingsTab(tab.dataset.tab)));
+        document.getElementById('sw-wakeword').addEventListener('click', () => setWakeWordEnabled(!state.settings.wakeWordEnabled));
+        document.getElementById('btn-settings-audio-refresh').addEventListener('click', () => detectAudioOutputs(true));
+        document.getElementById('inp-night-start').addEventListener('change', (e) => { state.settings.nightStart = e.target.value; state.settings.nightOverride = 'auto'; saveState(); evaluateNightMode(); });
+        document.getElementById('inp-night-end').addEventListener('change', (e) => { state.settings.nightEnd = e.target.value; state.settings.nightOverride = 'auto'; saveState(); evaluateNightMode(); });
+        document.getElementById('sel-clock-fmt').addEventListener('change', (e) => { state.settings.clockFormat = e.target.value; saveState(); updateClock(); });
+        document.getElementById('btn-wakelock-now').addEventListener('click', () => requestWakeLock(true));
+
+        document.getElementById('btn-copy-uri').addEventListener('click', () => { const inp = document.getElementById('inp-redirect-uri'); inp.select(); document.execCommand('copy'); showToast('Redirect URI copiada'); });
+        document.getElementById('btn-spotify-login').addEventListener('click', startSpotifyLogin);
+        document.getElementById('btn-spotify-logout').addEventListener('click', () => { state.spotify.accessToken = null; state.spotify.laptopOnline = false; state.mode = 'demo'; saveState(); populateSettings(); renderStatusBar(); loadDemoTrack(0, true); });
+        document.getElementById('demo-presets-grid').addEventListener('click', (e) => { const b = e.target.closest('[data-preset]'); if (b) { state.mode = 'demo'; loadDemoTrack(Number(b.dataset.preset), true); } });
+        document.getElementById('btn-demo-idle').addEventListener('click', setIdleMusic);
+
+        document.getElementById('btn-sync-gas').addEventListener('click', () => { state.settings.gasUrl = document.getElementById('inp-gas-url').value.trim(); saveState(); syncAppsScript(false); });
+        document.getElementById('inp-laptop-webhook').addEventListener('change', (e) => { state.settings.laptopWebhook = e.target.value.trim(); saveState(); pollLaptopWebhook(); showToast('Webhook de laptop guardado'); });
+
+        document.getElementById('btn-ha-sync').addEventListener('click', () => {
+          state.settings.haUrl = document.getElementById('inp-ha-url').value.trim();
+          state.settings.haToken = document.getElementById('inp-ha-token').value.trim();
+          saveState(); loadHomeAssistantLights();
+        });
+        document.getElementById('sw-domo-preview').addEventListener('click', () => {
+          state.settings.domoPreview = !state.settings.domoPreview;
+          document.getElementById('sw-domo-preview').classList.toggle('on', state.settings.domoPreview);
+          saveState(); renderDomotica();
+        });
+        document.getElementById('btn-domo-clear').addEventListener('click', () => {
+          state.devices = []; state.settings.domoPreview = false;
+          document.getElementById('sw-domo-preview').classList.remove('on');
+          saveState(); renderDomotica(); showToast('Dispositivos eliminados');
+        });
+
+        if (navigator.mediaDevices?.addEventListener) {
+          navigator.mediaDevices.addEventListener('devicechange', () => detectAudioOutputs(false));
+        }
+      }
+
+      async function init() {
+        loadState();
+        bindAll();
+        updateClock();
+        initBattery();
+        detectAudioOutputs(false);
+        renderStatusBar();
+        renderTasks();
+        renderCalendar();
+        renderDomotica();
+        renderTimer();
+        renderAlarms();
+        evaluateNightMode();
+        applyDockControlsUI();
+
+        // Posicionar instantáneamente en la Pantalla 1 (Reloj) sin parpadeo
+        scrollToScreen(1, true);
+
+        await handleSpotifyRedirect();
+        if (state.mode === 'spotify' && state.spotify.accessToken) pollSpotify();
+        else await loadDemoTrack(0, true);
+
+        if (state.settings.gasUrl) syncAppsScript(true);
+        if (state.settings.laptopWebhook) pollLaptopWebhook();
+        if (state.settings.wakeWordEnabled) setWakeWordEnabled(true);
+
+        setInterval(() => {
+          updateClock();
+          if (state.player.isPlaying && state.player.track) {
+            state.player.progressMs += 1000;
+            if (state.player.progressMs >= state.player.track.durationMs && state.mode === 'demo') stepTrack(1);
+            renderProgress();
+          }
+          if (state.timer.running) {
+            state.timer.remainingSec--;
+            if (state.timer.remainingSec <= 0) {
+              state.timer.remainingSec = 0;
+              state.timer.running = false;
+              renderTimer();
+              triggerFullAlert('Temporizador finalizado', 'Tu cuenta regresiva ha terminado');
+            } else {
+              renderTimer();
+            }
+          }
+        }, 1000);
+
+        setInterval(evaluateNightMode, 15000);
+        setInterval(pollSpotify, 3000);
+        setInterval(pollLaptopWebhook, 15000);
+        setInterval(() => syncAppsScript(true), 60000);
+      }
+
+      window.addEventListener('load', init);
+    })();
+  </script>
+</body>
+</html>
